@@ -1,0 +1,11 @@
+{
+  "name": "연선 작업일보 키오스크",
+  "short_name": "작업일보",
+  "description": "STRAND 작업일보 키오스크 입력 및 조회",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1e3a8a",
+  "icons": []
+}

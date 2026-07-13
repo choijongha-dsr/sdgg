@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <title>STRAND 작업일보</title>
+</head>
+<body>
+  <header class="app-header">
+    <h1>STRAND 작업일보</h1>
+    <div class="step-indicator" id="step-indicator"></div>
+  </header>
+  <main id="wizard-root"></main>
+  <footer class="wizard-nav">
+    <button id="btn-prev" class="btn btn-secondary">이전</button>
+    <button id="btn-next" class="btn btn-primary">다음</button>
+    <button id="btn-submit" class="btn btn-primary" style="display:none">제출</button>
+  </footer>
+
+  <script src="js/data-loader.js"></script>
+  <script src="js/wizardState.js"></script>
+  <script src="js/validate.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/sheetsApi.js"></script>
+  <script src="js/steps/step1Basic.js"></script>
+  <script src="js/steps/step2Composition.js"></script>
+  <script src="js/steps/step3Bobbin.js"></script>
+  <script src="js/steps/step4Downtime.js"></script>
+  <script src="js/steps/step5Environment.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

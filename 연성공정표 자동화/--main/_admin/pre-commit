@@ -1,0 +1,235 @@
+#!/bin/bash
+# =============================================================
+# DSR 보호 파일 검사 pre-commit hook
+# 커밋 전 필수 MD 파일이 존재하는지 확인하고,
+# 없으면 Git 이력에서 자동으로 복구합니다.
+# =============================================================
+
+# 보호 대상 파일 목록
+PROTECTED_FILES=(
+  "CLAUDE.md"
+  "GEMINI.md"
+  "AGENTS.md"
+  "SECURITY.md"
+  "docs/HTML_GUIDE.md"
+  "docs/PYTHON_GUIDE.md"
+  "docs/REACT_GUIDE.md"
+  "_admin/REVIEW_CHECKLIST.md"
+  "_admin/DSR_HARNESS_STRUCTURE.md"
+  "_admin/pre-commit"
+  "_admin/install-hooks.sh"
+  "README.md"
+  ".gitignore"
+  ".cursorrules"
+  ".windsurfrules"
+)
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+MISSING=()
+RESTORED=()
+FAILED=()
+
+# Git 이력이 있는지 확인 (최초 커밋이면 HEAD가 없음)
+HAS_HISTORY=false
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+  HAS_HISTORY=true
+fi
+
+for FILE in "${PROTECTED_FILES[@]}"; do
+  if [ ! -f "$FILE" ]; then
+    MISSING+=("$FILE")
+
+    # Git 이력에서 복구 시도
+    if [ "$HAS_HISTORY" = true ]; then
+      if git show "HEAD:$FILE" >/dev/null 2>&1; then
+        git show "HEAD:$FILE" > "$FILE"
+        git add "$FILE"
+        RESTORED+=("$FILE")
+        echo -e "${GREEN}✅ 복구 완료:${NC} $FILE (Git 이력에서 복원)"
+      else
+        FAILED+=("$FILE")
+        echo -e "${RED}❌ 복구 실패:${NC} $FILE (Git 이력에도 없음 — 수동으로 추가 필요)"
+      fi
+    else
+      FAILED+=("$FILE")
+      echo -e "${RED}❌ 누락:${NC} $FILE (최초 커밋이라 이력 없음 — 수동으로 추가 필요)"
+    fi
+  fi
+done
+
+# 결과 요약
+if [ ${#MISSING[@]} -eq 0 ]; then
+  echo -e "${GREEN}✅ 보호 파일 검사 통과 — 모든 필수 파일이 존재합니다.${NC}"
+else
+  echo ""
+  echo -e "${YELLOW}⚠️  DSR 보호 파일 검사 결과${NC}"
+  echo "────────────────────────────────────"
+  echo "누락 감지: ${#MISSING[@]}개"
+  echo "자동 복구: ${#RESTORED[@]}개"
+  echo "복구 실패: ${#FAILED[@]}개"
+  echo "────────────────────────────────────"
+
+  if [ ${#FAILED[@]} -gt 0 ]; then
+    echo ""
+    echo -e "${RED}🚫 커밋 중단${NC}"
+    echo "아래 파일을 수동으로 추가한 후 다시 커밋하세요:"
+    for F in "${FAILED[@]}"; do
+      echo "  - $F"
+    done
+    echo ""
+    echo "💡 템플릿 파일은 DSR 바이브코딩 가이드 저장소에서 받을 수 있습니다."
+    exit 1
+  fi
+
+  # 복구 성공한 경우 — 계속 진행
+  echo ""
+  echo -e "${GREEN}✅ 누락 파일을 모두 Git 이력에서 복구했습니다. 커밋을 계속합니다.${NC}"
+fi
+
+# =============================================================
+# manifest.json start_url / scope 자동 교정
+#
+# Git 이력(HEAD)에 올바른 배포 URL이 한 번 기록되면,
+# 그 값이 이 프로젝트의 정답입니다.
+# 로컬 개발 중 값이 바뀌어도 커밋 전에 자동으로 복원합니다.
+#
+# 동작 방식:
+#   1. HEAD의 manifest.json에서 기준 URL을 추출
+#   2. 현재 파일 값과 다르면 → sed로 교정 후 git add
+#   3. HEAD에 manifest.json이 없으면 → 형식만 검증 후 차단
+# =============================================================
+
+# JSON에서 특정 키의 값을 추출하는 헬퍼
+# 사용: extract_json_value "$json_string" "key_name"
+extract_json_value() {
+  echo "$1" | grep -o "\"$2\"[[:space:]]*:[[:space:]]*\"[^\"]*\"" \
+            | grep -o '"[^"]*"$' \
+            | tr -d '"'
+}
+
+fix_manifest_urls() {
+  local MANIFEST_FILE="$1"
+  local PATTERN='^https://hub-[a-z][0-9]{2}\.pages\.dev'
+
+  echo ""
+  echo -e "${YELLOW}🔧 manifest.json URL 검사 및 자동 교정: $MANIFEST_FILE${NC}"
+  echo "────────────────────────────────────"
+
+  # ── 현재 파일 내용 읽기 ──────────────────────────────────────
+  local CURRENT_CONTENT
+  CURRENT_CONTENT=$(cat "$MANIFEST_FILE" 2>/dev/null)
+  if [ -z "$CURRENT_CONTENT" ]; then
+    echo -e "${YELLOW}  ⚠️  파일을 읽을 수 없습니다. 건너뜁니다.${NC}"
+    echo "────────────────────────────────────"
+    return 0
+  fi
+
+  local CURRENT_START_URL CURRENT_SCOPE
+  CURRENT_START_URL=$(extract_json_value "$CURRENT_CONTENT" "start_url")
+  CURRENT_SCOPE=$(extract_json_value "$CURRENT_CONTENT" "scope")
+
+  # ── HEAD에서 기준값 추출 ─────────────────────────────────────
+  local HEAD_CONTENT HEAD_START_URL HEAD_SCOPE
+  HEAD_CONTENT=$(git show "HEAD:$MANIFEST_FILE" 2>/dev/null)
+
+  if [ -n "$HEAD_CONTENT" ]; then
+    HEAD_START_URL=$(extract_json_value "$HEAD_CONTENT" "start_url")
+    HEAD_SCOPE=$(extract_json_value "$HEAD_CONTENT" "scope")
+  fi
+
+  # ── start_url 처리 ───────────────────────────────────────────
+  local FIXED=false
+
+  if [ -z "$CURRENT_START_URL" ]; then
+    echo -e "${YELLOW}  ⚠️  start_url 항목 없음 (건너뜀)${NC}"
+
+  elif echo "$CURRENT_START_URL" | grep -Eq "$PATTERN"; then
+    echo -e "${GREEN}  ✅ start_url 정상: $CURRENT_START_URL${NC}"
+
+  else
+    # 현재 값이 잘못됨 → HEAD 기준값으로 교정 시도
+    if [ -n "$HEAD_START_URL" ] && echo "$HEAD_START_URL" | grep -Eq "$PATTERN"; then
+      echo -e "${YELLOW}  🔄 start_url 교정: \"$CURRENT_START_URL\"${NC}"
+      echo -e "${YELLOW}              → \"$HEAD_START_URL\"${NC}"
+      # 값만 정확히 치환 (키 이름은 보존)
+      sed -i "s|\"start_url\"[[:space:]]*:[[:space:]]*\"[^\"]*\"|\"start_url\": \"$HEAD_START_URL\"|g" "$MANIFEST_FILE"
+      FIXED=true
+    else
+      # HEAD에도 기준값이 없거나 잘못됨 → 차단
+      echo -e "${RED}  ❌ start_url 형식 오류: \"$CURRENT_START_URL\"${NC}"
+      echo -e "     Git 이력에서 기준값을 찾을 수 없습니다."
+      echo -e "     전산팀 배포 후 첫 커밋을 기다리거나 수동으로 수정하세요."
+      echo -e "     올바른 형식 예시: https://hub-a01.pages.dev"
+      echo "────────────────────────────────────"
+      return 1
+    fi
+  fi
+
+  # ── scope 처리 ───────────────────────────────────────────────
+  # 교정 후 파일을 다시 읽어서 최신 상태로 scope 처리
+  local UPDATED_CONTENT
+  UPDATED_CONTENT=$(cat "$MANIFEST_FILE" 2>/dev/null)
+  CURRENT_SCOPE=$(extract_json_value "$UPDATED_CONTENT" "scope")
+
+  if [ -z "$CURRENT_SCOPE" ]; then
+    echo -e "${YELLOW}  ⚠️  scope 항목 없음 (건너뜀)${NC}"
+
+  elif echo "$CURRENT_SCOPE" | grep -Eq "$PATTERN"; then
+    echo -e "${GREEN}  ✅ scope     정상: $CURRENT_SCOPE${NC}"
+
+  else
+    if [ -n "$HEAD_SCOPE" ] && echo "$HEAD_SCOPE" | grep -Eq "$PATTERN"; then
+      echo -e "${YELLOW}  🔄 scope     교정: \"$CURRENT_SCOPE\"${NC}"
+      echo -e "${YELLOW}              → \"$HEAD_SCOPE\"${NC}"
+      sed -i "s|\"scope\"[[:space:]]*:[[:space:]]*\"[^\"]*\"|\"scope\": \"$HEAD_SCOPE\"|g" "$MANIFEST_FILE"
+      FIXED=true
+    else
+      echo -e "${RED}  ❌ scope 형식 오류: \"$CURRENT_SCOPE\"${NC}"
+      echo -e "     Git 이력에서 기준값을 찾을 수 없습니다."
+      echo -e "     전산팀 배포 후 첫 커밋을 기다리거나 수동으로 수정하세요."
+      echo -e "     올바른 형식 예시: https://hub-a01.pages.dev"
+      echo "────────────────────────────────────"
+      return 1
+    fi
+  fi
+
+  # ── 교정된 경우 git add ──────────────────────────────────────
+  if [ "$FIXED" = true ]; then
+    git add "$MANIFEST_FILE"
+    echo -e "${GREEN}  ✅ 자동 교정 완료 — git add 적용됨${NC}"
+  fi
+
+  echo "────────────────────────────────────"
+  return 0
+}
+
+if [ "$HAS_HISTORY" = true ]; then
+  MANIFEST_FOUND=false
+  MANIFEST_EXIT=0
+
+  # 프로젝트 내 모든 manifest.json 탐색 (node_modules, .git 제외)
+  while IFS= read -r -d '' MFILE; do
+    # "./" 접두어 제거 (git show 경로와 맞추기 위해)
+    MFILE="${MFILE#./}"
+    MANIFEST_FOUND=true
+    fix_manifest_urls "$MFILE" || MANIFEST_EXIT=1
+  done < <(find . -name "manifest.json" \
+    -not -path "*/node_modules/*" \
+    -not -path "*/.git/*" \
+    -print0)
+
+  if [ "$MANIFEST_FOUND" = false ]; then
+    echo -e "${YELLOW}⚠️  manifest.json 없음 — URL 검사를 건너뜁니다.${NC}"
+  fi
+
+  [ "$MANIFEST_EXIT" -ne 0 ] && exit 1
+else
+  echo -e "${YELLOW}ℹ️  최초 커밋 — manifest.json URL 검사를 건너뜁니다.${NC}"
+fi
+
+exit 0
+

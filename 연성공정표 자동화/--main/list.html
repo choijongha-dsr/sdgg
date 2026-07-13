@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+  <title>작업일보 조회</title>
+</head>
+<body>
+  <header class="app-header">
+    <h1>작업일보 조회</h1>
+  </header>
+  <main id="list-root">
+    <div class="field-row">
+      <div class="field">
+        <label for="filter-date">작업일자</label>
+        <input type="date" id="filter-date">
+      </div>
+      <div class="field">
+        <label for="filter-equipment">설비</label>
+        <select id="filter-equipment"><option value="">전체</option></select>
+      </div>
+      <div class="field" style="align-self:flex-end">
+        <button id="btn-search" class="btn btn-primary">조회</button>
+      </div>
+    </div>
+    <table class="grid">
+      <thead>
+        <tr><th>작업일자</th><th>설비</th><th>작업자</th><th>주/야</th><th>제출시각</th><th>상세</th></tr>
+      </thead>
+      <tbody id="result-body"></tbody>
+    </table>
+    <pre id="detail" style="white-space:pre-wrap;background:#fff;border:1px solid #c8d4e8;padding:12px"></pre>
+  </main>
+
+  <script src="js/data-loader.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/sheetsApi.js"></script>
+  <script src="js/listApp.js"></script>
+</body>
+</html>

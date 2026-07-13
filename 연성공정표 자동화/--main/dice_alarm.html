@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>DIES ALARM</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#eef2f8;--surf:#ffffff;--card:#f5f8ff;--card2:#eef2fb;
+  --border:#c8d4e8;--border2:#a8bcd8;
+  --red:#cc0000;--red-bg:rgba(204,0,0,.1);--red-bd:rgba(204,0,0,.4);
+  --orange:#c05200;--orange-bg:rgba(192,82,0,.1);--orange-bd:rgba(192,82,0,.4);
+  --yellow:#9a6f00;--yellow-bg:rgba(154,111,0,.1);--yellow-bd:rgba(154,111,0,.4);
+  --green:#1a7a3a;--green-bg:rgba(26,122,58,.1);--green-bd:rgba(26,122,58,.4);
+  --accent:#1e4db7;--accent2:#1a3d99;
+  --text:#1a2744;--muted:#5a6f99;
+  --mono:'JetBrains Mono',monospace;--sans:'Noto Sans KR',sans-serif;
+}
+body.dark{
+  --bg:#0e1118;--surf:#141824;--card:#1a2030;--card2:#1e2538;
+  --border:#252d42;--border2:#303d58;
+  --red:#ff5252;--red-bg:rgba(255,82,82,.12);--red-bd:rgba(255,82,82,.35);
+  --orange:#ff9f43;--orange-bg:rgba(255,159,67,.12);--orange-bd:rgba(255,159,67,.35);
+  --yellow:#ffd32a;--yellow-bg:rgba(255,211,42,.12);--yellow-bd:rgba(255,211,42,.35);
+  --green:#0be881;--green-bg:rgba(11,232,129,.10);--green-bd:rgba(11,232,129,.3);
+  --accent:#38bdf8;--accent2:#0ea5e9;
+  --text:#dde6f5;--muted:#4e5f7a;
+}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);}
+
+/* ── SETUP SCREEN ── */
+#setup-screen{position:fixed;inset:0;background:var(--bg);z-index:1000;display:flex;align-items:center;justify-content:center;}
+.setup-box{background:var(--card2);border:1px solid var(--border2);border-radius:16px;padding:32px;width:440px;max-width:94vw;}
+.setup-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+.setup-logo .bicon{width:40px;height:40px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.setup-logo h1{font-size:20px;font-weight:700;}
+.setup-logo p{font-size:11px;color:var(--muted);}
+.setup-step{margin-bottom:20px;}
+.setup-step-no{font-size:10px;color:var(--accent);font-weight:700;letter-spacing:.5px;margin-bottom:6px;}
+.setup-step h3{font-size:13px;font-weight:700;margin-bottom:8px;}
+.setup-step p{font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:10px;}
+.setup-inp{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:12px;padding:10px 12px;border-radius:8px;outline:none;font-family:var(--mono);margin-bottom:6px;}
+.setup-inp:focus{border-color:var(--accent);}
+.setup-inp.err{border-color:var(--red);}
+.setup-btn{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#000;font-size:14px;font-weight:700;padding:12px;border-radius:9px;cursor:pointer;font-family:var(--sans);margin-top:8px;}
+.setup-btn:hover{opacity:.9;}
+.setup-note{font-size:10px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.6;}
+.setup-note a{color:var(--accent);text-decoration:none;}
+.setup-err{font-size:11px;color:var(--red);margin-top:6px;display:none;}
+.setup-loading{text-align:center;padding:20px;color:var(--muted);font-size:12px;}
+
+/* ── TOPBAR ── */
+.topbar{height:46px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surf);border-bottom:1px solid var(--border);flex-shrink:0;position:sticky;top:0;z-index:50;}
+.bicon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.brand h1{font-size:13px;font-weight:700;white-space:nowrap;}
+.brand p{font-size:9px;color:var(--muted);}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0;}
+.sync-dot.off{background:var(--red);}
+.sync-dot.sync{animation:spin-dot .8s infinite;}
+@keyframes spin-dot{0%,100%{opacity:1}50%{opacity:.2}}
+.clk{font-family:var(--mono);font-size:13px;color:var(--accent);white-space:nowrap;}
+.tbtn{background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:10px;padding:4px 8px;border-radius:5px;cursor:pointer;font-family:var(--sans);white-space:nowrap;}
+.tbtn:hover{border-color:var(--accent);color:var(--accent);}
+.tbtn.xl{border-color:rgba(11,232,129,.3);color:var(--green);}
+.tbtn.danger{border-color:var(--red-bd);color:var(--red);}
+.tbtn.cfg{border-color:rgba(56,189,248,.3);color:var(--accent);}
+
+/* ── STATS ── */
+.statsbar{height:38px;display:flex;align-items:center;gap:5px;padding:0 12px;background:var(--surf);border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0;position:sticky;top:46px;z-index:49;}
+.statsbar::-webkit-scrollbar{display:none;}
+.sc{display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;background:var(--card);border:1px solid var(--border);flex-shrink:0;}
+.sc-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.sc-lbl{font-size:9px;color:var(--muted);}
+.sc-val{font-family:var(--mono);font-size:12px;font-weight:700;}
+
+/* ── MAIN ── */
+.main{padding:8px 10px;display:flex;flex-direction:column;gap:5px;-webkit-overflow-scrolling:touch;}
+
+/* ── BLD ACCORDION ── */
+.bld-block{border-radius:10px;overflow:hidden;border:1px solid;}
+.bld-header{display:flex;align-items:center;gap:8px;padding:9px 14px;cursor:pointer;user-select:none;transition:background .15s;}
+.bld-header:hover{background:rgba(255,255,255,.02);}
+.bld-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.bld-name{font-size:12px;font-weight:700;letter-spacing:.5px;}
+.bld-badges{display:flex;gap:4px;margin-left:8px;}
+.bld-badge{font-size:9px;padding:2px 6px;border-radius:3px;font-family:var(--mono);font-weight:600;border:1px solid;}
+.bld-info{font-size:9px;color:var(--muted);margin-left:auto;}
+.bld-arrow{font-size:10px;color:var(--muted);transition:transform .25s;margin-left:6px;}
+.bld-arrow.open{transform:rotate(90deg);}
+.bld-body{display:none;padding:0 8px 8px;}
+.bld-body::-webkit-scrollbar{width:4px;}
+.bld-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.bld-body.open{display:block;}
+
+/* ── MACHINE ROW ── */
+.mrow{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:4px;transition:border-color .15s;}
+.mrow:hover{border-color:var(--border2);}
+.mrow-accent{width:3px;flex-shrink:0;}
+.mrow-name{width:clamp(80px,20vw,140px);flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 5px 0 8px;font-size:clamp(8px,2.5vw,11px);font-weight:600;border-right:1px solid var(--border);cursor:pointer;transition:background .12s;min-height:48px;}
+.mrow-name:hover{background:rgba(56,189,248,.08);}
+.mrow-name-txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text);}
+.mrow-arr{font-size:8px;color:var(--muted);flex-shrink:0;margin-left:3px;}
+.mrow-heads{display:flex;flex:1;padding:4px 4px;gap:2px;min-width:0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.mrow-heads::-webkit-scrollbar{height:3px;}
+.mrow-heads::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* ── HEAD CELL ── */
+.hcell{display:flex;flex-direction:column;align-items:center;gap:1px;flex:1 1 0;min-width:30px;cursor:pointer;padding:2px;border-radius:4px;transition:background .12s;}
+.hcell:hover{background:rgba(56,189,248,.1);}
+.hno{font-family:var(--mono);font-size:clamp(7px,2vw,10px);color:var(--muted);font-weight:600;}
+.hbar-wrap{width:100%;flex:1;min-height:20px;background:rgba(0,0,0,.05);border-radius:3px;overflow:hidden;position:relative;}
+.hbar-fill{position:absolute;bottom:0;left:0;right:0;border-radius:3px;}
+.hpct{font-family:var(--mono);font-size:clamp(7px,2.2vw,11px);font-weight:700;line-height:1.3;}
+.hton{font-family:var(--mono);font-size:clamp(6px,1.8vw,9px);color:var(--muted);line-height:1.2;}
+.c-over{color:var(--red);}
+.c-warn{color:var(--orange);}
+.c-caut{color:var(--yellow);}
+.c-ok{color:var(--green);}
+
+/* ── OVERLAYS ── */
+.overlay{display:none;position:fixed;inset:0;z-index:100;}.overlay.show{background:rgba(0,0,0,.3);backdrop-filter:blur(2px);}
+.overlay.show{display:block;}
+
+/* ── 설비 팝업 ── */
+.mpop{display:none;position:fixed;z-index:101;width:300px;background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:14px;box-shadow:0 24px 64px rgba(0,0,0,.8);}
+.mpop.show{display:block;}
+.mpop-hdr{display:flex;align-items:flex-start;gap:6px;margin-bottom:10px;}
+.mpop-titles{flex:1;min-width:0;}
+.mpop-title{font-size:12px;font-weight:700;color:var(--accent);word-break:break-all;}
+.mpop-orig{font-size:9px;color:var(--muted);margin-top:1px;}
+.mpop-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;flex-shrink:0;}
+.rename-row{display:none;margin-bottom:10px;}
+.rename-inp{width:100%;background:var(--bg);border:1px solid var(--accent);color:var(--text);font-size:12px;padding:7px 10px;border-radius:7px;outline:none;font-family:var(--sans);margin-bottom:6px;}
+.rename-acts{display:flex;gap:5px;}
+.rbtn-ok{flex:1;background:var(--accent);border:none;color:#000;font-size:11px;font-weight:700;padding:6px;border-radius:6px;cursor:pointer;font-family:var(--sans);}
+.rbtn-cancel{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:6px;border-radius:6px;cursor:pointer;font-family:var(--sans);}
+.mpop-ton-row{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:8px;}
+.mpop-ton-row label{font-size:10px;color:var(--muted);white-space:nowrap;}
+.mpop-inp{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:var(--mono);font-size:16px;font-weight:700;text-align:right;min-width:0;}
+.mpop-unit{font-size:11px;color:var(--muted);}
+.mpop-selrow{display:flex;align-items:center;gap:5px;margin-bottom:8px;}
+.sel-btn{background:var(--card);border:1px solid var(--border);color:var(--muted);font-size:10px;padding:3px 7px;border-radius:5px;cursor:pointer;font-family:var(--sans);}
+.sel-btn:hover{border-color:var(--border2);color:var(--text);}
+.sel-cnt{margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--accent);background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.2);padding:2px 7px;border-radius:4px;}
+.hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px;max-height:200px;overflow-y:auto;}
+.hgrid::-webkit-scrollbar{width:3px;}
+.hgrid::-webkit-scrollbar-thumb{background:var(--border2);}
+.hcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 3px 4px;border-radius:7px;border:1px solid var(--border);background:var(--card);cursor:pointer;transition:all .12s;}
+.hcard:hover{border-color:var(--border2);}
+.hcard.on{border-color:var(--accent);background:rgba(56,189,248,.1);}
+.hcard.on.st-over{border-color:var(--red);background:var(--red-bg);}
+.hcard.on.st-warn{border-color:var(--orange);background:var(--orange-bg);}
+.hcard.on.st-caut{border-color:var(--yellow);background:var(--yellow-bg);}
+.hcard-tick{position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:0;}
+.hcard.on .hcard-tick{opacity:1;}
+.hcard.on.st-over .hcard-tick{background:var(--red);}
+.hcard.on.st-warn .hcard-tick{background:var(--orange);}
+.hcard.on.st-caut .hcard-tick{background:var(--yellow);}
+.hcard-no{font-family:var(--mono);font-size:9px;color:var(--muted);}
+.hcard-bar{width:100%;height:18px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;position:relative;}
+.hcard-fill{position:absolute;bottom:0;left:0;right:0;border-radius:3px;}
+.hcard-pct{font-family:var(--mono);font-size:8px;font-weight:700;}
+.hcard-ton{font-family:var(--mono);font-size:7px;color:var(--muted);}
+.mpop-acts{display:flex;gap:5px;}
+.mpop-apply{flex:2;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#000;font-size:11px;font-weight:700;padding:8px;border-radius:7px;cursor:pointer;font-family:var(--sans);}
+.mpop-apply:disabled{opacity:.35;cursor:not-allowed;}
+.mpop-cancel{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:8px;border-radius:7px;cursor:pointer;font-family:var(--sans);}
+
+/* ── 헤드 팝업 ── */
+.hpop{display:none;position:fixed;z-index:103;width:245px;background:var(--card2);border:1px solid var(--border2);border-radius:12px;padding:13px;box-shadow:0 20px 56px rgba(0,0,0,.8);}
+.hpop.show{display:block;}
+.hpop-id{font-family:var(--mono);font-size:12px;font-weight:700;margin-bottom:8px;}
+.hpop-info{display:grid;grid-template-columns:1fr 1fr;gap:3px;margin-bottom:7px;}
+.hpop-item{background:var(--bg);border-radius:5px;padding:4px 7px;}
+.hpop-lbl{font-size:9px;color:var(--muted);}
+.hpop-val{font-family:var(--mono);font-size:11px;font-weight:600;}
+.hpop-pbar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin:4px 0 2px;}
+.hpop-pfill{height:100%;border-radius:3px;}
+.hpop-ppct{font-family:var(--mono);font-size:10px;text-align:right;margin-bottom:8px;}
+.hpop-row{display:flex;align-items:center;gap:5px;margin-bottom:8px;}
+.hpop-row label{font-size:10px;color:var(--muted);white-space:nowrap;}
+.hpop-inp{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:13px;padding:6px 7px;border-radius:6px;outline:none;font-family:var(--mono);text-align:right;min-width:0;}
+.hpop-inp:focus{border-color:var(--accent);}
+.hpop-btns{display:flex;gap:4px;}
+.hpbtn-add{flex:2;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#000;font-size:11px;font-weight:700;padding:7px;border-radius:6px;cursor:pointer;font-family:var(--sans);}
+.hpbtn-sub{flex:1;background:var(--orange-bg);border:1px solid var(--orange-bd);color:var(--orange);font-size:11px;padding:7px;border-radius:6px;cursor:pointer;font-family:var(--sans);}
+.hpbtn-rep{flex:1;background:var(--green-bg);border:1px solid var(--green-bd);color:var(--green);font-size:11px;padding:7px;border-radius:6px;cursor:pointer;font-family:var(--sans);}
+
+/* ── 모달 ── */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(3px);}
+.modal-bg.open{display:flex;}
+.mbox{background:var(--card2);border:1px solid var(--border2);border-radius:14px;padding:18px;width:460px;max-width:94vw;max-height:85vh;display:flex;flex-direction:column;}
+.mbox h3{font-size:13px;color:var(--accent);margin-bottom:8px;}
+.mscroll{overflow-y:auto;flex:1;}
+.mscroll::-webkit-scrollbar{width:3px;}
+.mscroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+.macts{display:flex;gap:5px;margin-top:10px;}
+.mbtn-c{flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:11px;}
+.mbtn-ok{flex:2;background:linear-gradient(135deg,var(--green),#15803d);border:none;color:#000;font-weight:700;padding:8px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:11px;}
+.mbtn-d{flex:2;background:linear-gradient(135deg,var(--red),#c03030);border:none;color:#fff;font-weight:700;padding:8px;border-radius:7px;cursor:pointer;font-family:var(--sans);font-size:11px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--green);color:#000;font-weight:700;padding:8px 18px;border-radius:8px;z-index:999;font-size:12px;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.err{background:var(--red);color:#fff;}
+.toast.warn{background:var(--orange);color:#000;}
+.toast.info{background:var(--accent);color:#000;}
+
+/* ── MOBILE ── */
+@media(max-width:768px){
+  .topbar{gap:4px;padding:0 8px;overflow-x:auto;}
+  .topbar::-webkit-scrollbar{display:none;}
+  .brand p{display:none;}
+  .clk{font-size:11px;}
+  .tbtn{font-size:9px;padding:3px 5px;}
+  .statsbar{padding:0 6px;gap:3px;}
+  .sc{padding:2px 5px;}
+  .sc-lbl{display:none;}
+  .hgrid{grid-template-columns:repeat(3,1fr);}
+  .mpop{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;border-radius:16px 16px 0 0!important;max-height:85vh;overflow-y:auto;box-shadow:0 -4px 20px rgba(0,0,0,.15);}
+  .hpop{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;border-radius:16px 16px 0 0!important;max-height:85vh;overflow-y:auto;box-shadow:0 -4px 20px rgba(0,0,0,.15);}
+  .mbox{width:calc(100vw - 16px)!important;max-height:85vh;}
+}
+@media print{.topbar,.statsbar{display:none!important;}.main{height:auto!important;overflow:visible!important;}}
+
+/* ── 설비 추가 모달 ── */
+.addm-row{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+.addm-label{font-size:11px;color:var(--muted);width:70px;flex-shrink:0;}
+.addm-inp{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:12px;padding:7px 10px;border-radius:7px;outline:none;font-family:var(--sans);}
+.addm-inp:focus{border-color:var(--accent);}
+.addm-select{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:12px;padding:7px 10px;border-radius:7px;outline:none;font-family:var(--sans);}
+.addm-list{margin-top:10px;}
+.addm-item{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--card);border:1px solid var(--border);border-radius:7px;margin-bottom:4px;font-size:11px;}
+.addm-item-name{color:var(--text);font-weight:600;}
+.addm-item-info{color:var(--muted);font-size:10px;margin-left:8px;}
+.addm-del{background:var(--red-bg);border:1px solid var(--red-bd);color:var(--red);font-size:10px;padding:2px 8px;border-radius:4px;cursor:pointer;}
+
+
+
+
+
+
+
+
+
+.sort-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:4px;cursor:grab;}
+.sort-item:active{cursor:grabbing;opacity:.7;}
+.sort-item.drag-over{border-color:var(--accent);background:rgba(30,77,183,.08);}
+.sort-handle{color:var(--muted);font-size:14px;flex-shrink:0;}
+.sort-name{flex:1;font-size:11px;font-weight:600;color:var(--text);}
+.sort-btns{display:flex;gap:3px;flex-shrink:0;}
+.sort-btn{background:var(--bg);border:1px solid var(--border);color:var(--muted);font-size:11px;padding:2px 7px;border-radius:4px;cursor:pointer;}
+.sort-btn:hover{border-color:var(--accent);color:var(--accent);}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+
+<!-- ── MAIN APP ── -->
+<div id="app">
+
+
+<div class="topbar">
+  <div class="bicon">⚙️</div>
+  <div class="brand"><h1>DIES ALARM</h1><p>DSR제강 다이스 관리</p></div>
+  <div style="display:flex;align-items:center;gap:4px;margin-left:4px;">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span style="font-size:9px;color:var(--muted);" id="sync-label">연결 중</span>
+  </div>
+  <span class="clk" id="clk" style="margin-left:4px;">--:--:--</span>
+  <input type="file" id="xlf" accept=".xlsx,.xls" style="display:none" onchange="importExcel(this)">
+  <button class="tbtn xl" onclick="document.getElementById('xlf').click()">📂 엑셀</button>
+  <button class="tbtn" onclick="window.print()">🖨️</button>
+  <button class="tbtn cfg" onclick="showSetup()" title="Firebase 재설정">⚙️</button>
+  <button class="tbtn" onclick="document.getElementById('addm-modal').classList.add('open')" style="border-color:rgba(167,139,250,.3);color:#a78bfa;">➕ 설비추가</button>
+  <button class="tbtn" onclick="openSortModal()" style="border-color:rgba(30,77,183,.3);color:#1e4db7;">↕ 순서변경</button>
+  <button class="tbtn" onclick="document.getElementById('history-modal').classList.add('open');setTimeout(renderHistory,50);" style="border-color:rgba(26,122,58,.3);color:#1a7a3a;">📋 이력</button>
+  <button class="tbtn" id="theme-btn" onclick="toggleTheme()" style="font-size:13px;padding:2px 6px;" title="다크/라이트 모드">🌙</button>
+  <button class="tbtn danger" style="margin-left:auto;" onclick="document.getElementById('reset-modal').classList.add('open')">🗑</button>
+</div>
+
+<div class="statsbar">
+  <div class="sc"><span class="sc-dot" style="background:var(--accent)"></span><span class="sc-lbl">전체</span><span class="sc-val" style="color:var(--accent)" id="s-all">215</span></div>
+  <div class="sc"><span class="sc-dot" style="background:var(--red)"></span><span class="sc-lbl">초과</span><span class="sc-val" style="color:var(--red)" id="s-over">0</span></div>
+  <div class="sc"><span class="sc-dot" style="background:var(--orange)"></span><span class="sc-lbl">경고</span><span class="sc-val" style="color:var(--orange)" id="s-warn">0</span></div>
+  <div class="sc"><span class="sc-dot" style="background:var(--yellow)"></span><span class="sc-lbl">주의</span><span class="sc-val" style="color:var(--yellow)" id="s-caut">0</span></div>
+  <div class="sc"><span class="sc-dot" style="background:var(--green)"></span><span class="sc-lbl">정상</span><span class="sc-val" style="color:var(--green)" id="s-ok">215</span></div>
+  <span style="margin-left:auto;font-size:9px;color:var(--muted);" id="last-upd"></span>
+</div>
+
+<div class="main" id="main"></div>
+</div><!-- /app -->
+
+<!-- overlays -->
+<div class="overlay" id="ov1" onclick="closeMPop()"></div>
+<div class="overlay" id="ov2" onclick="closeHPop()"></div>
+
+<!-- 설비 팝업 -->
+<div class="mpop" id="mpop">
+  <div class="mpop-hdr">
+    <div class="mpop-titles">
+      <div class="mpop-title" id="mpop-title"></div>
+      <div class="mpop-orig"  id="mpop-orig"></div>
+    </div>
+    <button onclick="startRename()" title="이름 변경" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;">✏️</button>
+    <button id="medit-btn" title="헤드/기준톤수 설정" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;">⚙️</button>
+    <button class="mpop-close" onclick="closeMPop()">✕</button>
+  </div>
+  <div class="rename-row" id="rename-row">
+    <input class="rename-inp" id="rename-inp" placeholder="새 설비명 입력"
+      onkeydown="if(event.key==='Enter')applyRename(); if(event.key==='Escape')cancelRename()">
+    <div class="rename-acts">
+      <button class="rbtn-ok"     onclick="applyRename()">저장</button>
+      <button class="rbtn-cancel" onclick="cancelRename()">취소</button>
+    </div>
+  </div>
+  <div id="medit-row" style="display:none;margin-bottom:10px;background:var(--bg);border-radius:8px;padding:10px 12px;">
+    <div style="font-size:10px;color:var(--accent);font-weight:700;margin-bottom:8px;">⚙️ 설비 설정</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <label style="font-size:10px;color:var(--muted);width:70px;flex-shrink:0;">헤드 추가</label>
+      <input id="medit-addheads" type="number" min="1" max="10" placeholder="추가 개수" style="flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:12px;padding:5px 8px;border-radius:6px;outline:none;">
+      <span style="font-size:10px;color:var(--muted);">개</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+      <label style="font-size:10px;color:var(--muted);width:70px;flex-shrink:0;">헤드 제거</label>
+      <input id="medit-removeheads" type="number" min="1" max="20" placeholder="뒤에서 제거" style="flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:12px;padding:5px 8px;border-radius:6px;outline:none;">
+      <span style="font-size:10px;color:var(--muted);">개</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+      <label style="font-size:10px;color:var(--muted);width:70px;flex-shrink:0;">기준톤수</label>
+      <input id="medit-limit" type="number" min="1" placeholder="교체기준(t)" style="flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);font-size:12px;padding:5px 8px;border-radius:6px;outline:none;">
+      <span style="font-size:10px;color:var(--muted);">t</span>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <button id="medit-apply-btn" style="flex:2;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-size:11px;font-weight:700;padding:6px;border-radius:6px;cursor:pointer;">적용</button>
+      <button id="medit-cancel-btn" style="flex:1;background:transparent;border:1px solid var(--border);color:var(--muted);font-size:11px;padding:6px;border-radius:6px;cursor:pointer;">취소</button>
+    </div>
+  </div>
+
+  <div class="mpop-ton-row" style="margin-bottom:6px;">
+    <label>작업자</label>
+    <input class="mpop-inp" id="mpop-user" type="text" placeholder="이름 입력" style="font-size:13px;" maxlength="10">
+  </div>
+  <div class="mpop-ton-row">
+    <label>추가 톤수</label>
+    <input class="mpop-inp" id="mpop-ton" type="number" step="0.1" min="0.1" placeholder="0.0"
+      onkeydown="if(event.key==='Enter')applyMPop()">
+    <span class="mpop-unit">t</span>
+  </div>
+  <div class="mpop-selrow">
+    <button class="sel-btn" onclick="selAll(true)">전체 선택</button>
+    <button class="sel-btn" onclick="selAll(false)">전체 해제</button>
+    <span class="sel-cnt" id="sel-cnt">0개 선택</span>
+  </div>
+  <div class="hgrid" id="hgrid"></div>
+  <div class="mpop-acts">
+    <button class="mpop-cancel" onclick="closeMPop()">취소</button>
+    <button class="mpop-apply" id="mpop-apply" onclick="applyMPop()" disabled>➕ 선택 헤드에 추가</button>
+    <button class="mpop-apply" id="mpop-replace" onclick="replaceMPop()" disabled style="background:linear-gradient(135deg,var(--green),#15803d);flex:1;">🔄 선택 교체</button>
+  </div>
+</div>
+
+<!-- 헤드 팝업 -->
+<div class="hpop" id="hpop">
+  <button class="mpop-close" style="position:absolute;top:10px;right:12px;" onclick="closeHPop()">✕</button>
+  <div class="hpop-id"   id="hpop-id"></div>
+  <div class="hpop-info" id="hpop-info"></div>
+  <div class="hpop-pbar"><div class="hpop-pfill" id="hpop-pfill"></div></div>
+  <div class="hpop-ppct" id="hpop-ppct"></div>
+  <div class="hpop-row" style="margin-bottom:5px;">
+    <label>작업자</label>
+    <input class="hpop-inp" id="hpop-user" type="text" placeholder="이름" maxlength="10" style="text-align:left;">
+  </div>
+  <div class="hpop-row">
+    <label>톤수</label>
+    <input class="hpop-inp" id="hpop-ton" type="number" step="0.1" min="0" placeholder="0.0"
+      onkeydown="if(event.key==='Enter')hPopAdd(); if(event.key==='Escape')closeHPop()">
+    <span style="font-size:11px;color:var(--muted)">t</span>
+  </div>
+  <div class="hpop-btns">
+    <button class="hpbtn-sub" onclick="hPopSub()">➖</button>
+    <button class="hpbtn-add" onclick="hPopAdd()">➕ 추가</button>
+    <button class="hpbtn-rep" onclick="hPopReplace()">🔄</button>
+  </div>
+</div>
+
+
+
+<!-- 순서변경 모달 -->
+<div class="modal-bg" id="sort-modal">
+  <div class="mbox" style="width:400px;" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <h3 style="margin:0;">↕ 설비 순서 변경</h3>
+      <select id="sort-bld-filter" onchange="renderSortList()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:11px;padding:4px 8px;border-radius:6px;outline:none;">
+        <option value="A동">A동</option>
+        <option value="B동">B동</option>
+        <option value="C동">C동</option>
+      </select>
+    </div>
+    <div id="sort-list" style="max-height:400px;overflow-y:auto;"></div>
+    <div class="macts">
+      <button class="mbtn-c" onclick="document.getElementById('sort-modal').classList.remove('open')">닫기</button>
+      <button class="mbtn-ok" onclick="saveSortOrder()">✅ 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이력 모달 -->
+<div class="modal-bg" id="history-modal">
+  <div class="mbox" style="width:560px;" onclick="event.stopPropagation()">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <h3 style="margin:0;">📋 교체/추가 이력</h3>
+      <div style="display:flex;gap:6px;">
+        <button onclick="exportExcel()" class="tbtn xl" style="font-size:11px;">📥 엑셀</button>
+        <button onclick="clearAllHistory()" class="tbtn danger" style="font-size:11px;">🗑 전체삭제</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:8px;">
+      <select id="hist-filter-type" onchange="renderHistory()" style="flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:11px;padding:5px 8px;border-radius:6px;outline:none;">
+        <option value="">전체</option>
+        <option value="replace">교체만</option>
+        <option value="add">추가만</option>
+      </select>
+      <select id="hist-filter-machine" onchange="renderHistory()" style="flex:2;background:var(--bg);border:1px solid var(--border);color:var(--text);font-size:11px;padding:5px 8px;border-radius:6px;outline:none;">
+        <option value="">전체 설비</option>
+      </select>
+    </div>
+    <div class="mscroll" id="history-list" style="max-height:420px;"></div>
+    <div class="macts">
+      <button class="mbtn-c" onclick="document.getElementById('history-modal').classList.remove('open')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 엑셀 모달 -->
+<div class="modal-bg" id="xl-modal">
+  <div class="mbox">
+    <h3>📂 생산량 엑셀 가져오기</h3>
+    <div id="xl-info" style="font-size:11px;color:var(--muted);margin-bottom:8px;"></div>
+    <div class="mscroll" id="xl-preview"></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;" id="xl-sum"></div>
+    <div class="macts">
+      <button class="mbtn-c"  onclick="closeXl()">취소</button>
+      <button class="mbtn-ok" onclick="applyExcel()">✅ 누적에 추가</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 설비 추가 모달 -->
+<div class="modal-bg" id="addm-modal">
+  <div class="mbox" style="width:420px;">
+    <h3>➕ 설비 추가</h3>
+    <div class="addm-row">
+      <span class="addm-label">설비명</span>
+      <input class="addm-inp" id="addm-name" placeholder='예: 18"X10H (A)'>
+    </div>
+    <div class="addm-row">
+      <span class="addm-label">동</span>
+      <select class="addm-select" id="addm-bld">
+        <option value="A동">A동</option>
+        <option value="B동">B동</option>
+        <option value="C동">C동</option>
+      </select>
+    </div>
+    <div class="addm-row">
+      <span class="addm-label">헤드 수</span>
+      <input class="addm-inp" id="addm-heads" type="number" min="1" max="20" placeholder="예: 10">
+    </div>
+    <div class="addm-row">
+      <span class="addm-label">교체기준(t)</span>
+      <input class="addm-inp" id="addm-limit" type="number" min="1" placeholder="예: 30">
+    </div>
+    <div class="macts" style="margin-top:4px;margin-bottom:12px;">
+      <button class="mbtn-c" onclick="document.getElementById('addm-modal').classList.remove('open')">취소</button>
+      <button class="mbtn-ok" onclick="addMachine()">➕ 추가</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">추가된 설비 목록</div>
+    <div class="mscroll addm-list" id="addm-list" style="max-height:200px;"></div>
+  </div>
+</div>
+
+<!-- 초기화 모달 -->
+<div class="modal-bg" id="reset-modal">
+  <div class="mbox" style="width:300px;text-align:center;">
+    <div style="font-size:32px;margin-bottom:8px;">🗑</div>
+    <h3 style="color:var(--red);">전체 초기화</h3>
+    <p style="font-size:11px;margin:8px 0 4px;">215개 다이스 누적 톤수를</p>
+    <p style="font-size:12px;color:var(--red);font-weight:700;margin-bottom:14px;">0으로 초기화합니다</p>
+    <div class="macts">
+      <button class="mbtn-c" onclick="document.getElementById('reset-modal').classList.remove('open')">취소</button>
+      <button class="mbtn-d" onclick="confirmReset()">초기화 확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Firebase SDK -->
+<script>
+
+const MASTER   = [{"no":1,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H01","id":"22-10-A-H01","limit":30,"dayStd":"4-5일","current":61.3,"pct":204.3},{"no":2,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H02","id":"22-10-A-H02","limit":30,"dayStd":"4-5일","current":62.3,"pct":207.7},{"no":3,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H03","id":"22-10-A-H03","limit":30,"dayStd":"4-5일","current":63.3,"pct":211.0},{"no":4,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H04","id":"22-10-A-H04","limit":30,"dayStd":"4-5일","current":17.9,"pct":59.7},{"no":5,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H05","id":"22-10-A-H05","limit":30,"dayStd":"4-5일","current":18.1,"pct":60.3},{"no":6,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H06","id":"22-10-A-H06","limit":30,"dayStd":"4-5일","current":18.3,"pct":61.0},{"no":7,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H07","id":"22-10-A-H07","limit":30,"dayStd":"4-5일","current":18.5,"pct":61.7},{"no":8,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H08","id":"22-10-A-H08","limit":30,"dayStd":"4-5일","current":18.7,"pct":62.3},{"no":9,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H09","id":"22-10-A-H09","limit":30,"dayStd":"4-5일","current":18.9,"pct":63.0},{"no":10,"code":"D12210H1","machine":"22\"X10H-1 (A)","building":"A동","head":"H10","id":"22-10-A-H10","limit":30,"dayStd":"4-5일","current":19.1,"pct":63.7},{"no":11,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H01","id":"30-10-A-H01","limit":30,"dayStd":"4-5일","current":19.3,"pct":64.3},{"no":12,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H02","id":"30-10-A-H02","limit":30,"dayStd":"4-5일","current":19.5,"pct":65.0},{"no":13,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H03","id":"30-10-A-H03","limit":30,"dayStd":"4-5일","current":19.7,"pct":65.7},{"no":14,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H04","id":"30-10-A-H04","limit":30,"dayStd":"4-5일","current":19.9,"pct":66.3},{"no":15,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H05","id":"30-10-A-H05","limit":30,"dayStd":"4-5일","current":20.1,"pct":67.0},{"no":16,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H06","id":"30-10-A-H06","limit":30,"dayStd":"4-5일","current":20.3,"pct":67.7},{"no":17,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H07","id":"30-10-A-H07","limit":30,"dayStd":"4-5일","current":20.5,"pct":68.3},{"no":18,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H08","id":"30-10-A-H08","limit":30,"dayStd":"4-5일","current":20.7,"pct":69.0},{"no":19,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H09","id":"30-10-A-H09","limit":30,"dayStd":"4-5일","current":20.9,"pct":69.7},{"no":20,"code":"D13008H0","machine":"30\"X10H (A)","building":"A동","head":"H10","id":"30-10-A-H10","limit":30,"dayStd":"4-5일","current":21.1,"pct":70.3},{"no":21,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H01","id":"22-12-A-H01","limit":30,"dayStd":"4-5일","current":33.8,"pct":112.7},{"no":22,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H02","id":"22-12-A-H02","limit":30,"dayStd":"4-5일","current":34.2,"pct":114.0},{"no":23,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H03","id":"22-12-A-H03","limit":30,"dayStd":"4-5일","current":34.6,"pct":115.3},{"no":24,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H04","id":"22-12-A-H04","limit":30,"dayStd":"4-5일","current":35.0,"pct":116.7},{"no":25,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H05","id":"22-12-A-H05","limit":30,"dayStd":"4-5일","current":35.4,"pct":118.0},{"no":26,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H06","id":"22-12-A-H06","limit":30,"dayStd":"4-5일","current":35.8,"pct":119.3},{"no":27,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H07","id":"22-12-A-H07","limit":30,"dayStd":"4-5일","current":36.2,"pct":120.7},{"no":28,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H08","id":"22-12-A-H08","limit":30,"dayStd":"4-5일","current":36.6,"pct":122.0},{"no":29,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H09","id":"22-12-A-H09","limit":30,"dayStd":"4-5일","current":37.0,"pct":123.3},{"no":30,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H10","id":"22-12-A-H10","limit":30,"dayStd":"4-5일","current":37.4,"pct":124.7},{"no":31,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H11","id":"22-12-A-H11","limit":30,"dayStd":"4-5일","current":37.8,"pct":126.0},{"no":32,"code":"D12212H0","machine":"22\"X12H (A)","building":"A동","head":"H12","id":"22-12-A-H12","limit":30,"dayStd":"4-5일","current":38.2,"pct":127.3},{"no":33,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H01","id":"22-11-A-H01","limit":30,"dayStd":"4-5일","current":38.6,"pct":128.7},{"no":34,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H02","id":"22-11-A-H02","limit":30,"dayStd":"4-5일","current":39.0,"pct":130.0},{"no":35,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H03","id":"22-11-A-H03","limit":30,"dayStd":"4-5일","current":39.4,"pct":131.3},{"no":36,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H04","id":"22-11-A-H04","limit":30,"dayStd":"4-5일","current":39.8,"pct":132.7},{"no":37,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H05","id":"22-11-A-H05","limit":30,"dayStd":"4-5일","current":40.2,"pct":134.0},{"no":38,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H06","id":"22-11-A-H06","limit":30,"dayStd":"4-5일","current":40.6,"pct":135.3},{"no":39,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H07","id":"22-11-A-H07","limit":30,"dayStd":"4-5일","current":41.0,"pct":136.7},{"no":40,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H08","id":"22-11-A-H08","limit":30,"dayStd":"4-5일","current":41.4,"pct":138.0},{"no":41,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H09","id":"22-11-A-H09","limit":30,"dayStd":"4-5일","current":41.8,"pct":139.3},{"no":42,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H10","id":"22-11-A-H10","limit":30,"dayStd":"4-5일","current":42.2,"pct":140.7},{"no":43,"code":"D12210H2","machine":"22\"X11H (A)","building":"A동","head":"H11","id":"22-11-A-H11","limit":30,"dayStd":"4-5일","current":42.6,"pct":142.0},{"no":44,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H01","id":"16-11-A-H01","limit":20,"dayStd":"4-5일","current":43.0,"pct":215.0},{"no":45,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H02","id":"16-11-A-H02","limit":20,"dayStd":"4-5일","current":26.1,"pct":130.5},{"no":46,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H03","id":"16-11-A-H03","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":47,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H04","id":"16-11-A-H04","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":48,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H05","id":"16-11-A-H05","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":49,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H06","id":"16-11-A-H06","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":50,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H07","id":"16-11-A-H07","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":51,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H08","id":"16-11-A-H08","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":52,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H09","id":"16-11-A-H09","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":53,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H10","id":"16-11-A-H10","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":54,"code":"D116110H3","machine":"16\"X11H-3(A)","building":"A동","head":"H11","id":"16-11-A-H11","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":55,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H01","id":"20-11-A-H01","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":56,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H02","id":"20-11-A-H02","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":57,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H03","id":"20-11-A-H03","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":58,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H04","id":"20-11-A-H04","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":59,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H05","id":"20-11-A-H05","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":60,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H06","id":"20-11-A-H06","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":61,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H07","id":"20-11-A-H07","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":62,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H08","id":"20-11-A-H08","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":63,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H09","id":"20-11-A-H09","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":64,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H10","id":"20-11-A-H10","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":65,"code":"D12011H1","machine":"20\"X11H-1 (A)","building":"A동","head":"H11","id":"20-11-A-H11","limit":30,"dayStd":"4-5일","current":0,"pct":0.0},{"no":66,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H01","id":"16-14-A-H01","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":67,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H02","id":"16-14-A-H02","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":68,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H03","id":"16-14-A-H03","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":69,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H04","id":"16-14-A-H04","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":70,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H05","id":"16-14-A-H05","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":71,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H06","id":"16-14-A-H06","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":72,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H07","id":"16-14-A-H07","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":73,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H08","id":"16-14-A-H08","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":74,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H09","id":"16-14-A-H09","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":75,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H10","id":"16-14-A-H10","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":76,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H11","id":"16-14-A-H11","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":77,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H12","id":"16-14-A-H12","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":78,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H13","id":"16-14-A-H13","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":79,"code":"D11609H1","machine":"16\"X14H (A)","building":"A동","head":"H14","id":"16-14-A-H14","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":80,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H01","id":"12-11-A-H01","limit":10,"dayStd":"4-5일","current":17.2,"pct":172.0},{"no":81,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H02","id":"12-11-A-H02","limit":10,"dayStd":"4-5일","current":17.3,"pct":173.0},{"no":82,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H03","id":"12-11-A-H03","limit":10,"dayStd":"4-5일","current":17.4,"pct":174.0},{"no":83,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H04","id":"12-11-A-H04","limit":10,"dayStd":"4-5일","current":17.5,"pct":175.0},{"no":84,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H05","id":"12-11-A-H05","limit":10,"dayStd":"4-5일","current":17.6,"pct":176.0},{"no":85,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H06","id":"12-11-A-H06","limit":10,"dayStd":"4-5일","current":17.7,"pct":177.0},{"no":86,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H07","id":"12-11-A-H07","limit":10,"dayStd":"4-5일","current":17.8,"pct":178.0},{"no":87,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H08","id":"12-11-A-H08","limit":10,"dayStd":"4-5일","current":17.9,"pct":179.0},{"no":88,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H09","id":"12-11-A-H09","limit":10,"dayStd":"4-5일","current":18,"pct":180.0},{"no":89,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H10","id":"12-11-A-H10","limit":10,"dayStd":"4-5일","current":18.1,"pct":181.0},{"no":90,"code":"D11211H0","machine":"12\"X11H (A)","building":"A동","head":"H11","id":"12-11-A-H11","limit":10,"dayStd":"4-5일","current":18.2,"pct":182.0},{"no":91,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H01","id":"16-10-A-H01","limit":20,"dayStd":"4-5일","current":18.3,"pct":91.5},{"no":92,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H02","id":"16-10-A-H02","limit":20,"dayStd":"4-5일","current":18.4,"pct":92.0},{"no":93,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H03","id":"16-10-A-H03","limit":20,"dayStd":"4-5일","current":18.5,"pct":92.5},{"no":94,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H04","id":"16-10-A-H04","limit":20,"dayStd":"4-5일","current":18.6,"pct":93.0},{"no":95,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H05","id":"16-10-A-H05","limit":20,"dayStd":"4-5일","current":18.7,"pct":93.5},{"no":96,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H06","id":"16-10-A-H06","limit":20,"dayStd":"4-5일","current":18.8,"pct":94.0},{"no":97,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H07","id":"16-10-A-H07","limit":20,"dayStd":"4-5일","current":18.9,"pct":94.5},{"no":98,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H08","id":"16-10-A-H08","limit":20,"dayStd":"4-5일","current":19,"pct":95.0},{"no":99,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H09","id":"16-10-A-H09","limit":20,"dayStd":"4-5일","current":19.1,"pct":95.5},{"no":100,"code":"D11610H1","machine":"16\"X10H-1 (A)","building":"A동","head":"H10","id":"16-10-A-H10","limit":20,"dayStd":"4-5일","current":19.2,"pct":96.0},{"no":101,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H01","id":"16-11-B3-H01","limit":20,"dayStd":"4-5일","current":64.6,"pct":323.0},{"no":102,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H02","id":"16-11-B3-H02","limit":20,"dayStd":"4-5일","current":64.9,"pct":324.5},{"no":103,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H03","id":"16-11-B3-H03","limit":20,"dayStd":"4-5일","current":65.2,"pct":326.0},{"no":104,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H04","id":"16-11-B3-H04","limit":20,"dayStd":"4-5일","current":65.5,"pct":327.5},{"no":105,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H05","id":"16-11-B3-H05","limit":20,"dayStd":"4-5일","current":65.8,"pct":329.0},{"no":106,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H06","id":"16-11-B3-H06","limit":20,"dayStd":"4-5일","current":66.1,"pct":330.5},{"no":107,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H07","id":"16-11-B3-H07","limit":20,"dayStd":"4-5일","current":66.4,"pct":332.0},{"no":108,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H08","id":"16-11-B3-H08","limit":20,"dayStd":"4-5일","current":66.7,"pct":333.5},{"no":109,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H09","id":"16-11-B3-H09","limit":20,"dayStd":"4-5일","current":67.0,"pct":335.0},{"no":110,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H10","id":"16-11-B3-H10","limit":20,"dayStd":"4-5일","current":67.3,"pct":336.5},{"no":111,"code":"D11609H2","machine":"16\"X11H-3 (B)","building":"B동","head":"H11","id":"16-11-B3-H11","limit":20,"dayStd":"4-5일","current":67.6,"pct":338.0},{"no":112,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H01","id":"20-11-B-H01","limit":30,"dayStd":"4-5일","current":20.4,"pct":68.0},{"no":113,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H02","id":"20-11-B-H02","limit":30,"dayStd":"4-5일","current":20.5,"pct":68.3},{"no":114,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H03","id":"20-11-B-H03","limit":30,"dayStd":"4-5일","current":20.6,"pct":68.7},{"no":115,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H04","id":"20-11-B-H04","limit":30,"dayStd":"4-5일","current":20.7,"pct":69.0},{"no":116,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H05","id":"20-11-B-H05","limit":30,"dayStd":"4-5일","current":20.8,"pct":69.3},{"no":117,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H06","id":"20-11-B-H06","limit":30,"dayStd":"4-5일","current":20.9,"pct":69.7},{"no":118,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H07","id":"20-11-B-H07","limit":30,"dayStd":"4-5일","current":21.0,"pct":70.0},{"no":119,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H08","id":"20-11-B-H08","limit":30,"dayStd":"4-5일","current":21.1,"pct":70.3},{"no":120,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H09","id":"20-11-B-H09","limit":30,"dayStd":"4-5일","current":21.2,"pct":70.7},{"no":121,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H10","id":"20-11-B-H10","limit":30,"dayStd":"4-5일","current":21.3,"pct":71.0},{"no":122,"code":"D12011H2","machine":"20\"X11H-2 (B)","building":"B동","head":"H11","id":"20-11-B-H11","limit":30,"dayStd":"4-5일","current":21.4,"pct":71.3},{"no":123,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H01","id":"16-11-B1-H01","limit":20,"dayStd":"4-5일","current":64.6,"pct":323.0},{"no":124,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H02","id":"16-11-B1-H02","limit":20,"dayStd":"4-5일","current":64.9,"pct":324.5},{"no":125,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H03","id":"16-11-B1-H03","limit":20,"dayStd":"4-5일","current":65.2,"pct":326.0},{"no":126,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H04","id":"16-11-B1-H04","limit":20,"dayStd":"4-5일","current":65.5,"pct":327.5},{"no":127,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H05","id":"16-11-B1-H05","limit":20,"dayStd":"4-5일","current":65.8,"pct":329.0},{"no":128,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H06","id":"16-11-B1-H06","limit":20,"dayStd":"4-5일","current":66.1,"pct":330.5},{"no":129,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H07","id":"16-11-B1-H07","limit":20,"dayStd":"4-5일","current":66.4,"pct":332.0},{"no":130,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H08","id":"16-11-B1-H08","limit":20,"dayStd":"4-5일","current":66.7,"pct":333.5},{"no":131,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H09","id":"16-11-B1-H09","limit":20,"dayStd":"4-5일","current":67.0,"pct":335.0},{"no":132,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H10","id":"16-11-B1-H10","limit":20,"dayStd":"4-5일","current":67.3,"pct":336.5},{"no":133,"code":"D11611H1","machine":"16\"X11H-1 (B)","building":"B동","head":"H11","id":"16-11-B1-H11","limit":20,"dayStd":"4-5일","current":67.6,"pct":338.0},{"no":134,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H01","id":"12-12-B-H01","limit":10,"dayStd":"4-5일","current":22.6,"pct":226.0},{"no":135,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H02","id":"12-12-B-H02","limit":10,"dayStd":"4-5일","current":22.7,"pct":227.0},{"no":136,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H03","id":"12-12-B-H03","limit":10,"dayStd":"4-5일","current":22.8,"pct":228.0},{"no":137,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H04","id":"12-12-B-H04","limit":10,"dayStd":"4-5일","current":22.9,"pct":229.0},{"no":138,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H05","id":"12-12-B-H05","limit":10,"dayStd":"4-5일","current":23.0,"pct":230.0},{"no":139,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H06","id":"12-12-B-H06","limit":10,"dayStd":"4-5일","current":23.1,"pct":231.0},{"no":140,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H07","id":"12-12-B-H07","limit":10,"dayStd":"4-5일","current":23.2,"pct":232.0},{"no":141,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H08","id":"12-12-B-H08","limit":10,"dayStd":"4-5일","current":23.3,"pct":233.0},{"no":142,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H09","id":"12-12-B-H09","limit":10,"dayStd":"4-5일","current":23.4,"pct":234.0},{"no":143,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H10","id":"12-12-B-H10","limit":10,"dayStd":"4-5일","current":23.5,"pct":235.0},{"no":144,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H11","id":"12-12-B-H11","limit":10,"dayStd":"4-5일","current":23.6,"pct":236.0},{"no":145,"code":"D11212H0","machine":"12\"X12H (B)","building":"B동","head":"H12","id":"12-12-B-H12","limit":10,"dayStd":"4-5일","current":23.7,"pct":237.0},{"no":146,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H01","id":"16-11-B2-H01","limit":20,"dayStd":"4-5일","current":64.6,"pct":323.0},{"no":147,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H02","id":"16-11-B2-H02","limit":20,"dayStd":"4-5일","current":64.9,"pct":324.5},{"no":148,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H03","id":"16-11-B2-H03","limit":20,"dayStd":"4-5일","current":65.2,"pct":326.0},{"no":149,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H04","id":"16-11-B2-H04","limit":20,"dayStd":"4-5일","current":65.5,"pct":327.5},{"no":150,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H05","id":"16-11-B2-H05","limit":20,"dayStd":"4-5일","current":65.8,"pct":329.0},{"no":151,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H06","id":"16-11-B2-H06","limit":20,"dayStd":"4-5일","current":66.1,"pct":330.5},{"no":152,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H07","id":"16-11-B2-H07","limit":20,"dayStd":"4-5일","current":66.4,"pct":332.0},{"no":153,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H08","id":"16-11-B2-H08","limit":20,"dayStd":"4-5일","current":66.7,"pct":333.5},{"no":154,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H09","id":"16-11-B2-H09","limit":20,"dayStd":"4-5일","current":67.0,"pct":335.0},{"no":155,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H10","id":"16-11-B2-H10","limit":20,"dayStd":"4-5일","current":67.3,"pct":336.5},{"no":156,"code":"D11611H2","machine":"16\"X11H-2 (B)","building":"B동","head":"H11","id":"16-11-B2-H11","limit":20,"dayStd":"4-5일","current":67.6,"pct":338.0},{"no":157,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H01","id":"24-11-B-H01","limit":30,"dayStd":"4-5일","current":24.9,"pct":83.0},{"no":158,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H02","id":"24-11-B-H02","limit":30,"dayStd":"4-5일","current":25.0,"pct":83.3},{"no":159,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H03","id":"24-11-B-H03","limit":30,"dayStd":"4-5일","current":25.1,"pct":83.7},{"no":160,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H04","id":"24-11-B-H04","limit":30,"dayStd":"4-5일","current":25.2,"pct":84.0},{"no":161,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H05","id":"24-11-B-H05","limit":30,"dayStd":"4-5일","current":25.3,"pct":84.3},{"no":162,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H06","id":"24-11-B-H06","limit":30,"dayStd":"4-5일","current":25.4,"pct":84.7},{"no":163,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H07","id":"24-11-B-H07","limit":30,"dayStd":"4-5일","current":25.5,"pct":85.0},{"no":164,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H08","id":"24-11-B-H08","limit":30,"dayStd":"4-5일","current":25.6,"pct":85.3},{"no":165,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H09","id":"24-11-B-H09","limit":30,"dayStd":"4-5일","current":25.7,"pct":85.7},{"no":166,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H10","id":"24-11-B-H10","limit":30,"dayStd":"4-5일","current":25.8,"pct":86.0},{"no":167,"code":"D12411H0","machine":"24\"X11H(B)","building":"B동","head":"H11","id":"24-11-B-H11","limit":30,"dayStd":"4-5일","current":25.9,"pct":86.3},{"no":168,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H01","id":"10-12-C-H01","limit":10,"dayStd":"4-5일","current":26.0,"pct":260.0},{"no":169,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H02","id":"10-12-C-H02","limit":10,"dayStd":"4-5일","current":26.1,"pct":261.0},{"no":170,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H03","id":"10-12-C-H03","limit":10,"dayStd":"4-5일","current":26.2,"pct":262.0},{"no":171,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H04","id":"10-12-C-H04","limit":10,"dayStd":"4-5일","current":26.3,"pct":263.0},{"no":172,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H05","id":"10-12-C-H05","limit":10,"dayStd":"4-5일","current":26.4,"pct":264.0},{"no":173,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H06","id":"10-12-C-H06","limit":10,"dayStd":"4-5일","current":26.5,"pct":265.0},{"no":174,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H07","id":"10-12-C-H07","limit":10,"dayStd":"4-5일","current":26.6,"pct":266.0},{"no":175,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H08","id":"10-12-C-H08","limit":10,"dayStd":"4-5일","current":26.7,"pct":267.0},{"no":176,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H09","id":"10-12-C-H09","limit":10,"dayStd":"4-5일","current":26.8,"pct":268.0},{"no":177,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H10","id":"10-12-C-H10","limit":10,"dayStd":"4-5일","current":26.9,"pct":269.0},{"no":178,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H11","id":"10-12-C-H11","limit":10,"dayStd":"4-5일","current":27.0,"pct":270.0},{"no":179,"code":"D11012H0","machine":"10\"X12H (C)","building":"C동","head":"H12","id":"10-12-C-H12","limit":10,"dayStd":"4-5일","current":27.1,"pct":271.0},{"no":180,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H01","id":"14-12-C-H01","limit":15,"dayStd":"4-5일","current":27.2,"pct":181.3},{"no":181,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H02","id":"14-12-C-H02","limit":15,"dayStd":"4-5일","current":27.3,"pct":182.0},{"no":182,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H03","id":"14-12-C-H03","limit":15,"dayStd":"4-5일","current":27.4,"pct":182.7},{"no":183,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H04","id":"14-12-C-H04","limit":15,"dayStd":"4-5일","current":27.5,"pct":183.3},{"no":184,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H05","id":"14-12-C-H05","limit":15,"dayStd":"4-5일","current":27.6,"pct":184.0},{"no":185,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H06","id":"14-12-C-H06","limit":15,"dayStd":"4-5일","current":27.7,"pct":184.7},{"no":186,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H07","id":"14-12-C-H07","limit":15,"dayStd":"4-5일","current":27.8,"pct":185.3},{"no":187,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H08","id":"14-12-C-H08","limit":15,"dayStd":"4-5일","current":27.9,"pct":186.0},{"no":188,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H09","id":"14-12-C-H09","limit":15,"dayStd":"4-5일","current":28.0,"pct":186.7},{"no":189,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H10","id":"14-12-C-H10","limit":15,"dayStd":"4-5일","current":28.1,"pct":187.3},{"no":190,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H11","id":"14-12-C-H11","limit":15,"dayStd":"4-5일","current":28.2,"pct":188.0},{"no":191,"code":"D11412H0","machine":"14\"X12H (C)","building":"C동","head":"H12","id":"14-12-C-H12","limit":15,"dayStd":"4-5일","current":28.3,"pct":188.7},{"no":192,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H01","id":"16-12-C-H01","limit":20,"dayStd":"4-5일","current":28.4,"pct":142.0},{"no":193,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H02","id":"16-12-C-H02","limit":20,"dayStd":"4-5일","current":28.5,"pct":142.5},{"no":194,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H03","id":"16-12-C-H03","limit":20,"dayStd":"4-5일","current":28.6,"pct":143.0},{"no":195,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H04","id":"16-12-C-H04","limit":20,"dayStd":"4-5일","current":28.7,"pct":143.5},{"no":196,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H05","id":"16-12-C-H05","limit":20,"dayStd":"4-5일","current":28.8,"pct":144.0},{"no":197,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H06","id":"16-12-C-H06","limit":20,"dayStd":"4-5일","current":28.9,"pct":144.5},{"no":198,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H07","id":"16-12-C-H07","limit":20,"dayStd":"4-5일","current":29.0,"pct":145.0},{"no":199,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H08","id":"16-12-C-H08","limit":20,"dayStd":"4-5일","current":29.1,"pct":145.5},{"no":200,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H09","id":"16-12-C-H09","limit":20,"dayStd":"4-5일","current":29.2,"pct":146.0},{"no":201,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H10","id":"16-12-C-H10","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":202,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H11","id":"16-12-C-H11","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":203,"code":"D11612H0","machine":"16\"X12H (C)","building":"C동","head":"H12","id":"16-12-C-H12","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":204,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H01","id":"20-12-C-H01","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":205,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H02","id":"20-12-C-H02","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":206,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H03","id":"20-12-C-H03","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":207,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H04","id":"20-12-C-H04","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":208,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H05","id":"20-12-C-H05","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":209,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H06","id":"20-12-C-H06","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":210,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H07","id":"20-12-C-H07","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":211,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H08","id":"20-12-C-H08","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":212,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H09","id":"20-12-C-H09","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":213,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H10","id":"20-12-C-H10","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":214,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H11","id":"20-12-C-H11","limit":20,"dayStd":"4-5일","current":0,"pct":0.0},{"no":215,"code":"D12012H0","machine":"20\"X12H (C)","building":"C동","head":"H12","id":"20-12-C-H12","limit":20,"dayStd":"4-5일","current":0,"pct":0.0}];
+const MACHINES = {"22\"X10H-1 (A)":{"building":"A동","heads":[{"head":"H01","id":"22-10-A-H01"},{"head":"H02","id":"22-10-A-H02"},{"head":"H03","id":"22-10-A-H03"},{"head":"H04","id":"22-10-A-H04"},{"head":"H05","id":"22-10-A-H05"},{"head":"H06","id":"22-10-A-H06"},{"head":"H07","id":"22-10-A-H07"},{"head":"H08","id":"22-10-A-H08"},{"head":"H09","id":"22-10-A-H09"},{"head":"H10","id":"22-10-A-H10"}]},"30\"X10H (A)":{"building":"A동","heads":[{"head":"H01","id":"30-10-A-H01"},{"head":"H02","id":"30-10-A-H02"},{"head":"H03","id":"30-10-A-H03"},{"head":"H04","id":"30-10-A-H04"},{"head":"H05","id":"30-10-A-H05"},{"head":"H06","id":"30-10-A-H06"},{"head":"H07","id":"30-10-A-H07"},{"head":"H08","id":"30-10-A-H08"},{"head":"H09","id":"30-10-A-H09"},{"head":"H10","id":"30-10-A-H10"}]},"22\"X12H (A)":{"building":"A동","heads":[{"head":"H01","id":"22-12-A-H01"},{"head":"H02","id":"22-12-A-H02"},{"head":"H03","id":"22-12-A-H03"},{"head":"H04","id":"22-12-A-H04"},{"head":"H05","id":"22-12-A-H05"},{"head":"H06","id":"22-12-A-H06"},{"head":"H07","id":"22-12-A-H07"},{"head":"H08","id":"22-12-A-H08"},{"head":"H09","id":"22-12-A-H09"},{"head":"H10","id":"22-12-A-H10"},{"head":"H11","id":"22-12-A-H11"},{"head":"H12","id":"22-12-A-H12"}]},"22\"X11H (A)":{"building":"A동","heads":[{"head":"H01","id":"22-11-A-H01"},{"head":"H02","id":"22-11-A-H02"},{"head":"H03","id":"22-11-A-H03"},{"head":"H04","id":"22-11-A-H04"},{"head":"H05","id":"22-11-A-H05"},{"head":"H06","id":"22-11-A-H06"},{"head":"H07","id":"22-11-A-H07"},{"head":"H08","id":"22-11-A-H08"},{"head":"H09","id":"22-11-A-H09"},{"head":"H10","id":"22-11-A-H10"},{"head":"H11","id":"22-11-A-H11"}]},"16\"X11H-3(A)":{"building":"A동","heads":[{"head":"H01","id":"16-11-A-H01"},{"head":"H02","id":"16-11-A-H02"},{"head":"H03","id":"16-11-A-H03"},{"head":"H04","id":"16-11-A-H04"},{"head":"H05","id":"16-11-A-H05"},{"head":"H06","id":"16-11-A-H06"},{"head":"H07","id":"16-11-A-H07"},{"head":"H08","id":"16-11-A-H08"},{"head":"H09","id":"16-11-A-H09"},{"head":"H10","id":"16-11-A-H10"},{"head":"H11","id":"16-11-A-H11"}]},"20\"X11H-1 (A)":{"building":"A동","heads":[{"head":"H01","id":"20-11-A-H01"},{"head":"H02","id":"20-11-A-H02"},{"head":"H03","id":"20-11-A-H03"},{"head":"H04","id":"20-11-A-H04"},{"head":"H05","id":"20-11-A-H05"},{"head":"H06","id":"20-11-A-H06"},{"head":"H07","id":"20-11-A-H07"},{"head":"H08","id":"20-11-A-H08"},{"head":"H09","id":"20-11-A-H09"},{"head":"H10","id":"20-11-A-H10"},{"head":"H11","id":"20-11-A-H11"}]},"16\"X14H (A)":{"building":"A동","heads":[{"head":"H01","id":"16-14-A-H01"},{"head":"H02","id":"16-14-A-H02"},{"head":"H03","id":"16-14-A-H03"},{"head":"H04","id":"16-14-A-H04"},{"head":"H05","id":"16-14-A-H05"},{"head":"H06","id":"16-14-A-H06"},{"head":"H07","id":"16-14-A-H07"},{"head":"H08","id":"16-14-A-H08"},{"head":"H09","id":"16-14-A-H09"},{"head":"H10","id":"16-14-A-H10"},{"head":"H11","id":"16-14-A-H11"},{"head":"H12","id":"16-14-A-H12"},{"head":"H13","id":"16-14-A-H13"},{"head":"H14","id":"16-14-A-H14"}]},"12\"X11H (A)":{"building":"A동","heads":[{"head":"H01","id":"12-11-A-H01"},{"head":"H02","id":"12-11-A-H02"},{"head":"H03","id":"12-11-A-H03"},{"head":"H04","id":"12-11-A-H04"},{"head":"H05","id":"12-11-A-H05"},{"head":"H06","id":"12-11-A-H06"},{"head":"H07","id":"12-11-A-H07"},{"head":"H08","id":"12-11-A-H08"},{"head":"H09","id":"12-11-A-H09"},{"head":"H10","id":"12-11-A-H10"},{"head":"H11","id":"12-11-A-H11"}]},"16\"X10H-1 (A)":{"building":"A동","heads":[{"head":"H01","id":"16-10-A-H01"},{"head":"H02","id":"16-10-A-H02"},{"head":"H03","id":"16-10-A-H03"},{"head":"H04","id":"16-10-A-H04"},{"head":"H05","id":"16-10-A-H05"},{"head":"H06","id":"16-10-A-H06"},{"head":"H07","id":"16-10-A-H07"},{"head":"H08","id":"16-10-A-H08"},{"head":"H09","id":"16-10-A-H09"},{"head":"H10","id":"16-10-A-H10"}]},"16\"X11H-3 (B)":{"building":"B동","heads":[{"head":"H01","id":"16-11-B3-H01"},{"head":"H02","id":"16-11-B3-H02"},{"head":"H03","id":"16-11-B3-H03"},{"head":"H04","id":"16-11-B3-H04"},{"head":"H05","id":"16-11-B3-H05"},{"head":"H06","id":"16-11-B3-H06"},{"head":"H07","id":"16-11-B3-H07"},{"head":"H08","id":"16-11-B3-H08"},{"head":"H09","id":"16-11-B3-H09"},{"head":"H10","id":"16-11-B3-H10"},{"head":"H11","id":"16-11-B3-H11"}]},"20\"X11H-2 (B)":{"building":"B동","heads":[{"head":"H01","id":"20-11-B-H01"},{"head":"H02","id":"20-11-B-H02"},{"head":"H03","id":"20-11-B-H03"},{"head":"H04","id":"20-11-B-H04"},{"head":"H05","id":"20-11-B-H05"},{"head":"H06","id":"20-11-B-H06"},{"head":"H07","id":"20-11-B-H07"},{"head":"H08","id":"20-11-B-H08"},{"head":"H09","id":"20-11-B-H09"},{"head":"H10","id":"20-11-B-H10"},{"head":"H11","id":"20-11-B-H11"}]},"16\"X11H-1 (B)":{"building":"B동","heads":[{"head":"H01","id":"16-11-B1-H01"},{"head":"H02","id":"16-11-B1-H02"},{"head":"H03","id":"16-11-B1-H03"},{"head":"H04","id":"16-11-B1-H04"},{"head":"H05","id":"16-11-B1-H05"},{"head":"H06","id":"16-11-B1-H06"},{"head":"H07","id":"16-11-B1-H07"},{"head":"H08","id":"16-11-B1-H08"},{"head":"H09","id":"16-11-B1-H09"},{"head":"H10","id":"16-11-B1-H10"},{"head":"H11","id":"16-11-B1-H11"}]},"12\"X12H (B)":{"building":"B동","heads":[{"head":"H01","id":"12-12-B-H01"},{"head":"H02","id":"12-12-B-H02"},{"head":"H03","id":"12-12-B-H03"},{"head":"H04","id":"12-12-B-H04"},{"head":"H05","id":"12-12-B-H05"},{"head":"H06","id":"12-12-B-H06"},{"head":"H07","id":"12-12-B-H07"},{"head":"H08","id":"12-12-B-H08"},{"head":"H09","id":"12-12-B-H09"},{"head":"H10","id":"12-12-B-H10"},{"head":"H11","id":"12-12-B-H11"},{"head":"H12","id":"12-12-B-H12"}]},"16\"X11H-2 (B)":{"building":"B동","heads":[{"head":"H01","id":"16-11-B2-H01"},{"head":"H02","id":"16-11-B2-H02"},{"head":"H03","id":"16-11-B2-H03"},{"head":"H04","id":"16-11-B2-H04"},{"head":"H05","id":"16-11-B2-H05"},{"head":"H06","id":"16-11-B2-H06"},{"head":"H07","id":"16-11-B2-H07"},{"head":"H08","id":"16-11-B2-H08"},{"head":"H09","id":"16-11-B2-H09"},{"head":"H10","id":"16-11-B2-H10"},{"head":"H11","id":"16-11-B2-H11"}]},"24\"X11H(B)":{"building":"B동","heads":[{"head":"H01","id":"24-11-B-H01"},{"head":"H02","id":"24-11-B-H02"},{"head":"H03","id":"24-11-B-H03"},{"head":"H04","id":"24-11-B-H04"},{"head":"H05","id":"24-11-B-H05"},{"head":"H06","id":"24-11-B-H06"},{"head":"H07","id":"24-11-B-H07"},{"head":"H08","id":"24-11-B-H08"},{"head":"H09","id":"24-11-B-H09"},{"head":"H10","id":"24-11-B-H10"},{"head":"H11","id":"24-11-B-H11"}]},"10\"X12H (C)":{"building":"C동","heads":[{"head":"H01","id":"10-12-C-H01"},{"head":"H02","id":"10-12-C-H02"},{"head":"H03","id":"10-12-C-H03"},{"head":"H04","id":"10-12-C-H04"},{"head":"H05","id":"10-12-C-H05"},{"head":"H06","id":"10-12-C-H06"},{"head":"H07","id":"10-12-C-H07"},{"head":"H08","id":"10-12-C-H08"},{"head":"H09","id":"10-12-C-H09"},{"head":"H10","id":"10-12-C-H10"},{"head":"H11","id":"10-12-C-H11"},{"head":"H12","id":"10-12-C-H12"}]},"14\"X12H (C)":{"building":"C동","heads":[{"head":"H01","id":"14-12-C-H01"},{"head":"H02","id":"14-12-C-H02"},{"head":"H03","id":"14-12-C-H03"},{"head":"H04","id":"14-12-C-H04"},{"head":"H05","id":"14-12-C-H05"},{"head":"H06","id":"14-12-C-H06"},{"head":"H07","id":"14-12-C-H07"},{"head":"H08","id":"14-12-C-H08"},{"head":"H09","id":"14-12-C-H09"},{"head":"H10","id":"14-12-C-H10"},{"head":"H11","id":"14-12-C-H11"},{"head":"H12","id":"14-12-C-H12"}]},"16\"X12H (C)":{"building":"C동","heads":[{"head":"H01","id":"16-12-C-H01"},{"head":"H02","id":"16-12-C-H02"},{"head":"H03","id":"16-12-C-H03"},{"head":"H04","id":"16-12-C-H04"},{"head":"H05","id":"16-12-C-H05"},{"head":"H06","id":"16-12-C-H06"},{"head":"H07","id":"16-12-C-H07"},{"head":"H08","id":"16-12-C-H08"},{"head":"H09","id":"16-12-C-H09"},{"head":"H10","id":"16-12-C-H10"},{"head":"H11","id":"16-12-C-H11"},{"head":"H12","id":"16-12-C-H12"}]},"20\"X12H (C)":{"building":"C동","heads":[{"head":"H01","id":"20-12-C-H01"},{"head":"H02","id":"20-12-C-H02"},{"head":"H03","id":"20-12-C-H03"},{"head":"H04","id":"20-12-C-H04"},{"head":"H05","id":"20-12-C-H05"},{"head":"H06","id":"20-12-C-H06"},{"head":"H07","id":"20-12-C-H07"},{"head":"H08","id":"20-12-C-H08"},{"head":"H09","id":"20-12-C-H09"},{"head":"H10","id":"20-12-C-H10"},{"head":"H11","id":"20-12-C-H11"},{"head":"H12","id":"20-12-C-H12"}]}};
+const MKEYS    = Object.keys(MACHINES);
+const LS_CFG   = 'diceAlarm_fbConfig';
+const BLD_C    = {
+  'A동':{c:'#38bdf8',bg:'rgba(56,189,248,.07)',bd:'rgba(56,189,248,.2)'},
+  'B동':{c:'#a78bfa',bg:'rgba(167,139,250,.07)',bd:'rgba(167,139,250,.2)'},
+  'C동':{c:'#4ade80',bg:'rgba(74,222,128,.07)',bd:'rgba(74,222,128,.2)'}
+};
+var bldOpen={A동:true,B동:false,C동:false};
+var accum={}, customNames={};
+var diceHis=[];
+var curMIdx=-1, checked={}, curHId=null;
+var xlParsed=[];
+var db=null, fbApp=null;
+
+// ── 유틸 ─────────────────────────────────────────────
+function getPct(id){
+  var d=MASTER.find(function(x){return x.id===id;});
+  if(!d||!d.limit)return 0;
+  return(accum[id]||0)/d.limit*100;
+}
+function getSt(p){return p>=100?'over':p>=80?'warn':p>=60?'caut':'ok';}
+function getC(s){return{over:'var(--red)',warn:'var(--orange)',caut:'var(--yellow)',ok:'var(--green)'}[s];}
+function getBg(p){return p>=100?'rgba(255,82,82,.2)':p>=80?'rgba(255,159,67,.18)':p>=60?'rgba(255,211,42,.15)':'rgba(11,232,129,.1)';}
+function dispName(m){return customNames[m]||m;}
+
+function updateStats(){
+  var ps=MASTER.map(function(d){return getPct(d.id);});
+  document.getElementById('s-all').textContent=MASTER.length;
+  document.getElementById('s-over').textContent=ps.filter(function(p){return p>=100;}).length;
+  document.getElementById('s-warn').textContent=ps.filter(function(p){return p>=80&&p<100;}).length;
+  document.getElementById('s-caut').textContent=ps.filter(function(p){return p>=60&&p<80;}).length;
+  document.getElementById('s-ok').textContent=ps.filter(function(p){return p<60;}).length;
+}
+
+// ── Firebase 연결 ─────────────────────────────────────
+function connectFirebase(){
+  var apiKey     = document.getElementById('cfg-apiKey').value.trim();
+  var projectId  = document.getElementById('cfg-projectId').value.trim();
+  var appId      = document.getElementById('cfg-appId').value.trim();
+  var dbUrl      = document.getElementById('cfg-dbUrl').value.trim();
+  var errEl      = document.getElementById('setup-err');
+  errEl.style.display='none';
+
+  if(!apiKey||!projectId||!appId||!dbUrl){
+    errEl.textContent='모든 항목을 입력해주세요.';
+    errEl.style.display='block';
+    return;
+  }
+  if(!dbUrl.includes('firebaseio.com')&&!dbUrl.includes('firebasedatabase.app')){
+    errEl.textContent='Database URL이 올바르지 않습니다 (https://...firebaseio.com 형식)';
+    errEl.style.display='block';
+    return;
+  }
+  var cfg={apiKey,authDomain:projectId+'.firebaseapp.com',projectId,appId,databaseURL:dbUrl};
+  try{
+    localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+  }catch(e){}
+  initApp(cfg);
+};
+
+function showSetup(){
+  if(confirm('Firebase 설정을 초기화하고 재입력하시겠습니까?\n(확인 시 페이지가 새로고침됩니다)')){
+    try{ localStorage.removeItem(LS_CFG); }catch(e){}
+    location.reload();
+  }
+};
+
+function setSyncStatus(status){
+  var dot=document.getElementById('sync-dot');
+  var lbl=document.getElementById('sync-label');
+  if(status==='ok'){dot.className='sync-dot';lbl.textContent='실시간 연결';}
+  else if(status==='sync'){dot.className='sync-dot sync';lbl.textContent='동기화 중';}
+  else{dot.className='sync-dot off';lbl.textContent='연결 끊김';}
+}
+
+
+
+
+
+
+var isDark = localStorage.getItem('diceTheme') === 'dark';
+var lastUserName = localStorage.getItem('diceLastUser') || '';
+function getPopupUser(inputId){
+  var val = document.getElementById(inputId).value.trim();
+  if(val){ localStorage.setItem('diceLastUser', val); lastUserName=val; }
+  return val || lastUserName || '작업자';
+}
+function applyTheme(){
+  document.body.classList.toggle('dark', isDark);
+  var btn = document.getElementById('theme-btn');
+  if(btn) btn.textContent = isDark ? '☀️' : '🌙';
+}
+function toggleTheme(){
+  isDark = !isDark;
+  localStorage.setItem('diceTheme', isDark ? 'dark' : 'light');
+  applyTheme();
+}
+
+var appliedDates = {};  // {날짜: true} 형태로 이미 적용된 날짜 관리
+function safeKey(d){ return d.replace(/[./\s]/g, '-'); }  // Firebase 키 안전 변환
+function addToHistory(type, id, before, after, userName){
+  if(!Array.isArray(diceHis)) diceHis = [];
+  var d = MASTER.find(function(x){return x.id===id;});
+  diceHis.unshift({
+    type:type, id:id,
+    machine: d ? dispName(d.machine) : id,
+    head: d ? d.head : '',
+    before: parseFloat(before).toFixed(1),
+    after: parseFloat(after).toFixed(1),
+    user: userName || lastUserName || '작업자',
+    time: new Date().toLocaleString('ko-KR'),
+    ts: Date.now()
+  });
+  if(diceHis.length > 500) diceHis = diceHis.slice(0,500);
+  if(db){
+    db.ref('history').set(diceHis).catch(function(e){
+      console.error('history save error:', e);
+    });
+  } else {
+    console.warn('db is null when addToHistory called');
+  }
+}
+
+function renderHistory(){
+  var type = document.getElementById('hist-filter-type').value;
+  var machSel = document.getElementById('hist-filter-machine');
+  var machine = machSel.value;
+
+  // 설비 목록 동적 채우기
+  var machines = [];
+  diceHis.forEach(function(h){ if(h.machine && machines.indexOf(h.machine)<0) machines.push(h.machine); });
+  machines.sort();
+  var curVal = machSel.value;
+  machSel.innerHTML = '<option value="">전체 설비</option>';
+  machines.forEach(function(m){
+    var opt = document.createElement('option');
+    opt.value = m; opt.textContent = m;
+    if(m === curVal) opt.selected = true;
+    machSel.appendChild(opt);
+  });
+
+  var list = diceHis.filter(function(h){
+    if(type && h.type !== type) return false;
+    if(machine && h.machine !== machine) return false;
+    return true;
+  });
+  if(!list.length){
+    document.getElementById('history-list').innerHTML = '<div style="font-size:12px;color:var(--muted);padding:16px;text-align:center;">이력이 없어요</div>';
+    return;
+  }
+  var typeLabel = {add:'➕ 추가', replace:'🔄 교체', sub:'➖ 차감'};
+  var typeColor = {add:'var(--accent)', replace:'var(--green)', sub:'var(--orange)'};
+  var html = '<table style="width:100%;border-collapse:collapse;font-size:11px;">'
+    + '<thead><tr style="border-bottom:1px solid var(--border);">'
+    + '<th style="padding:5px 8px;text-align:left;color:var(--muted);font-weight:500;">시간</th>'
+    + '<th style="padding:5px 8px;text-align:left;color:var(--muted);font-weight:500;">설비/헤드</th>'
+    + '<th style="padding:5px 8px;text-align:center;color:var(--muted);font-weight:500;">구분</th>'
+    + '<th style="padding:5px 8px;text-align:right;color:var(--muted);font-weight:500;">이전</th>'
+    + '<th style="padding:5px 8px;text-align:right;color:var(--muted);font-weight:500;">이후</th>'
+    + '<th style="padding:5px 8px;text-align:center;color:var(--muted);font-weight:500;">작업자</th>'
+    + '<th style="padding:5px 8px;width:36px;"></th>'
+    + '</tr></thead><tbody>';
+  list.slice(0,200).forEach(function(h,i){
+    var c = typeColor[h.type] || 'var(--muted)';
+    var lbl = typeLabel[h.type] || h.type;
+    html += '<tr style="border-bottom:1px solid var(--border);">'
+      + '<td style="padding:5px 8px;color:var(--muted);font-size:10px;white-space:nowrap;">' + h.time + '</td>'
+      + '<td style="padding:5px 8px;"><div style="font-weight:600;color:var(--text);">' + h.machine + '</div><div style="font-size:10px;color:var(--muted);">' + h.head + '</div></td>'
+      + '<td style="padding:5px 8px;text-align:center;"><span style="font-size:10px;color:' + c + ';background:rgba(0,0,0,.04);padding:2px 6px;border-radius:4px;">' + lbl + '</span></td>'
+      + '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);color:var(--muted);">' + h.before + 't</td>'
+      + '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);color:' + c + ';font-weight:700;">' + h.after + 't</td>'
+      + '<td style="padding:5px 8px;text-align:center;font-size:10px;color:var(--muted);">' + (h.user||'') + '</td>'
+      + '<td style="padding:3px 6px;text-align:center;"><button data-idx="'+i+'" onclick="deleteHistory(this)" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;padding:2px 5px;border-radius:3px;">✕</button></td>'
+      + '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('history-list').innerHTML = html;
+}
+
+
+function deleteHistory(btn){
+  var i = parseInt(btn.dataset.idx);
+  // list는 필터된 것이므로 실제 diceHis에서 찾아야 함
+  var item = btn.closest('tr');
+  var time = item.cells[0].textContent.trim();
+  var idx = diceHis.findIndex(function(h){ return h.time === time; });
+  if(idx < 0) return;
+  if(!confirm('이 이력을 삭제할까요?')) return;
+  diceHis.splice(idx, 1);
+  if(db) db.ref('history').set(diceHis).catch(function(){});
+  renderHistory();
+  showToast('이력 삭제됨');
+}
+
+function clearAllHistory(){
+  if(!confirm('이력을 전체 삭제할까요?')) return;
+  diceHis = [];
+  if(db) db.ref('history').set([]).catch(function(){});
+  renderHistory();
+  showToast('🗑 이력 전체 삭제');
+}
+function exportExcel(){
+  var status = [['설비명','헤드','누적톤수','기준톤수','사용률(%)','상태']];
+  MASTER.forEach(function(d){
+    var p = getPct(d.id);
+    var st = p>=100?'초과':p>=80?'경고':p>=60?'주의':'정상';
+    status.push([dispName(d.machine), d.head, parseFloat((accum[d.id]||0).toFixed(1)), d.limit, parseFloat(p.toFixed(1)), st]);
+  });
+  var histRows = [['시간','설비명','헤드','구분','이전(t)','이후(t)']];
+  diceHis.forEach(function(h){
+    histRows.push([h.time, h.machine, h.head, h.type==='replace'?'교체':h.type==='add'?'추가':'차감', parseFloat(h.before), parseFloat(h.after)]);
+  });
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(status), '현황');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(histRows), '이력');
+  var today = new Date().toLocaleDateString('ko-KR').replace(/[. ]+/g,'-').replace(/-$/,'');
+  XLSX.writeFile(wb, 'DIES_ALARM_' + today + '.xlsx');
+  showToast('📥 엑셀 저장 완료');
+}
+
+
+// ── 설비 순서 변경 ──────────────────────────────────
+var machineOrder = {};  // {bld: [mName, ...]}
+
+function initMachineOrder(){
+  ['A동','B동','C동'].forEach(function(bld){
+    if(!machineOrder[bld]){
+      machineOrder[bld] = MKEYS.filter(function(m){ return MACHINES[m] && MACHINES[m].building===bld; });
+    }
+  });
+}
+
+function openSortModal(){
+  initMachineOrder();
+  renderSortList();
+  document.getElementById('sort-modal').classList.add('open');
+}
+
+function renderSortList(){
+  var bld = document.getElementById('sort-bld-filter').value;
+  initMachineOrder();
+  var list = machineOrder[bld] || [];
+  var html = '';
+  list.forEach(function(mName, i){
+    var upDis = i===0 ? ' style="opacity:.3"' : '';
+    var dnDis = i===list.length-1 ? ' style="opacity:.3"' : '';
+    html += '<div class="sort-item" data-idx="'+i+'" data-bld="'+bld+'">'
+      + '<span class="sort-handle">☰</span>'
+      + '<span class="sort-name">'+dispName(mName)+'</span>'
+      + '<div class="sort-btns">'
+      + '<button class="sort-btn sort-up"'+upDis+'>▲</button>'
+      + '<button class="sort-btn sort-dn"'+dnDis+'>▼</button>'
+      + '</div></div>';
+  });
+  document.getElementById('sort-list').innerHTML = html;
+  document.querySelectorAll('#sort-list .sort-up').forEach(function(btn,i){
+    if(i===0) return;
+    btn.addEventListener('click', function(){
+      var item=this.closest('.sort-item'), b=item.dataset.bld, idx=parseInt(item.dataset.idx);
+      var l=machineOrder[b], tmp=l[idx]; l[idx]=l[idx-1]; l[idx-1]=tmp;
+      renderSortList();
+    });
+  });
+  document.querySelectorAll('#sort-list .sort-dn').forEach(function(btn,i,arr){
+    if(i===arr.length-1) return;
+    btn.addEventListener('click', function(){
+      var item=this.closest('.sort-item'), b=item.dataset.bld, idx=parseInt(item.dataset.idx);
+      var l=machineOrder[b], tmp=l[idx]; l[idx]=l[idx+1]; l[idx+1]=tmp;
+      renderSortList();
+    });
+  });
+}
+
+
+
+function bindSortDrag(bld){
+  var items = document.querySelectorAll('.sort-item');
+  var dragIdx = null;
+  items.forEach(function(el){
+    el.addEventListener('dragstart', function(){ dragIdx = parseInt(this.dataset.idx); this.style.opacity='.5'; });
+    el.addEventListener('dragend', function(){ this.style.opacity=''; document.querySelectorAll('.sort-item').forEach(function(x){ x.classList.remove('drag-over'); }); });
+    el.addEventListener('dragover', function(e){ e.preventDefault(); this.classList.add('drag-over'); });
+    el.addEventListener('dragleave', function(){ this.classList.remove('drag-over'); });
+    el.addEventListener('drop', function(e){
+      e.preventDefault();
+      var toIdx = parseInt(this.dataset.idx);
+      if(dragIdx === null || dragIdx === toIdx) return;
+      var list = machineOrder[bld];
+      var item = list.splice(dragIdx, 1)[0];
+      list.splice(toIdx, 0, item);
+      renderSortList();
+    });
+  });
+}
+
+function saveSortOrder(){
+  // MKEYS를 새 순서로 재정렬
+  var newKeys = [];
+  ['A동','B동','C동'].forEach(function(bld){
+    var bldKeys = machineOrder[bld] || MKEYS.filter(function(m){ return MACHINES[m] && MACHINES[m].building===bld; });
+    bldKeys.forEach(function(m){ if(MKEYS.indexOf(m)>=0) newKeys.push(m); });
+  });
+  // 혹시 빠진 것 추가
+  MKEYS.forEach(function(m){ if(newKeys.indexOf(m)<0) newKeys.push(m); });
+  MKEYS.length = 0;
+  newKeys.forEach(function(m){ MKEYS.push(m); });
+
+  // Firebase에 순서 저장
+  if(db) db.ref('machineOrder').set(machineOrder).catch(function(){});
+
+  document.getElementById('sort-modal').classList.remove('open');
+  render();
+  showToast('✅ 순서 저장 완료');
+}
+
+function initApp(cfg){
+  setSyncStatus('sync');
+
+  try{
+    // 이미 초기화된 앱 재사용 방지
+    if(fbApp) try{fbApp.delete();}catch(e){}
+    fbApp = firebase.initializeApp(cfg, 'diceAlarm_'+Date.now());
+    db    = firebase.database(fbApp);
+
+    // 초기 데이터 로드
+    MASTER.forEach(function(d){accum[d.id]=d.current||0;});
+
+    // 실시간 리스너 — accum
+    var accumRef = db.ref('accum');
+    accumRef.on('value', function(snap){
+      var data=snap.val();
+      if(data&&typeof data==='object'){
+        Object.keys(data).forEach(function(id){accum[id]=data[id];});
+      }
+      setSyncStatus('ok');
+      render();
+    }, function(err){
+      setSyncStatus('off');
+      showToast('Firebase 연결 오류: '+err.message,'err');
+    });
+
+    // 실시간 리스너 — customNames
+    var namesRef = db.ref('names');
+    namesRef.on('value', function(snap){
+      var data=snap.val();
+      customNames = (data&&typeof data==='object')?data:{};
+      render();
+    });
+
+    // 실시간 리스너 — customMachines
+    var cmRef = db.ref('customMachines');
+    cmRef.on('value', function(snap){
+      var data=snap.val();
+      if(data&&typeof data==='object'){
+        loadCustomMachines(data);
+        renderAddmList();
+        render();
+      }
+    });
+
+    // 실시간 리스너 — history
+    db.ref('history').on('value', function(snap){
+      var data = snap.val();
+      diceHis = Array.isArray(data) ? data : [];
+    });
+
+    // 실시간 리스너 — appliedDates
+    db.ref('appliedDates').on('value', function(snap){
+      var data = snap.val();
+      appliedDates = (data && typeof data === 'object') ? data : {};
+    });
+
+    // 실시간 리스너 — machineOrder
+    db.ref('machineOrder').on('value', function(snap){
+      var data = snap.val();
+      if(data && typeof data === 'object'){
+        Object.keys(data).forEach(function(bld){
+          if(Array.isArray(data[bld])) machineOrder[bld] = data[bld];
+        });
+      }
+    });
+
+  }catch(e){
+    setSyncStatus('off');
+    showToast('초기화 오류: '+e.message,'err');
+  }
+}
+
+// ── Firebase 저장 ─────────────────────────────────────
+function fbUpdateAccum(updates){
+  if(!db){showToast('DB 연결 없음','err');return;}
+  setSyncStatus('sync');
+  var mapped={};
+  Object.keys(updates).forEach(function(id){mapped['accum/'+id]=updates[id];});
+  db.ref().update(mapped).then(function(){
+    setSyncStatus('ok');
+    document.getElementById('last-upd').textContent=new Date().toLocaleTimeString('ko-KR');
+  }).catch(function(e){setSyncStatus('off');showToast('저장 실패: '+e.message,'err');});
+}
+
+function fbUpdateNames(names){
+  if(!db)return;
+  db.ref('names').set(names).catch(function(e){showToast('이름 저장 실패','err');});
+}
+
+function fbResetAll(){
+  if(!db)return;
+  var updates={};
+  MASTER.forEach(function(d){updates['accum/'+d.id]=0;});
+  setSyncStatus('sync');
+  db.ref().update(updates).then(function(){
+    setSyncStatus('ok');
+    showToast('🗑 전체 초기화 완료');
+  }).catch(function(e){setSyncStatus('off');showToast('초기화 실패','err');});
+}
+
+
+// ── 설비 추가 ─────────────────────────────────────────
+var customMachines ={};  // { mName: {building, heads, limit} }
+var customMaster   = [];  // [{id, machine, head, limit, current}]
+
+function loadCustomMachines(data){
+  if(!data||typeof data!=='object') return;
+  customMachines = data;
+  // MACHINES, MASTER에 병합
+  Object.keys(customMachines).forEach(function(mName){
+    if(MACHINES[mName]) return; // 이미 있으면 skip
+    var cm = customMachines[mName];
+    MACHINES[mName] = {building: cm.building};
+    MKEYS.push(mName);
+    for(var h=1; h<=cm.heads; h++){
+      var id = mName.replace(/[^a-zA-Z0-9가-힣]/g,'_')+'_H'+h;
+      if(!MASTER.find(function(x){return x.id===id;})){
+        MASTER.push({id:id, machine:mName, head:'H'+h, limit:cm.limit, current:0});
+        if(accum[id]===undefined) accum[id]=0;
+      }
+    }
+  });
+}
+
+function addMachine(){
+  var name  = document.getElementById('addm-name').value.trim();
+  var bld   = document.getElementById('addm-bld').value;
+  var heads = parseInt(document.getElementById('addm-heads').value)||0;
+  var limit = parseFloat(document.getElementById('addm-limit').value)||0;
+  if(!name){showToast('설비명을 입력해주세요','warn');return;}
+  if(heads<1||heads>20){showToast('헤드 수는 1~20','warn');return;}
+  if(limit<=0){showToast('교체기준 톤수를 입력해주세요','warn');return;}
+  if(MACHINES[name]){showToast('이미 존재하는 설비명이에요','warn');return;}
+
+  customMachines[name] = {building:bld, heads:heads, limit:limit};
+
+  // MACHINES, MASTER에 즉시 추가
+  MACHINES[name] = {building:bld};
+  MKEYS.push(name);
+  for(var h=1; h<=heads; h++){
+    var id = name.replace(/[^a-zA-Z0-9가-힣]/g,'_')+'_H'+h;
+    MASTER.push({id:id, machine:name, head:'H'+h, limit:limit, current:0});
+    accum[id] = 0;
+  }
+
+  // Firebase 저장
+  if(db) db.ref('customMachines').set(customMachines).catch(function(e){showToast('저장 실패','err');});
+
+  // 입력 초기화
+  document.getElementById('addm-name').value='';
+  document.getElementById('addm-heads').value='';
+  document.getElementById('addm-limit').value='';
+
+  renderAddmList();
+  render();
+  showToast('✅ '+name+' 추가됨 ('+heads+'헤드)');
+};
+
+function delMachine(mName){
+  if(!customMachines[mName]) return;
+  delete customMachines[mName];
+  delete MACHINES[mName];
+  var idx = MKEYS.indexOf(mName);
+  if(idx>=0) MKEYS.splice(idx,1);
+  // MASTER에서도 제거
+  for(var i=MASTER.length-1;i>=0;i--){
+    if(MASTER[i].machine===mName) MASTER.splice(i,1);
+  }
+  if(db) db.ref('customMachines').set(customMachines).catch(function(){});
+  renderAddmList();
+  render();
+  showToast('🗑 '+mName+' 삭제됨');
+};
+
+function renderAddmList(){
+  var keys = Object.keys(customMachines);
+  if(!keys.length){
+    document.getElementById('addm-list').innerHTML='<div style="font-size:11px;color:var(--muted);padding:8px;">추가된 설비가 없어요</div>';
+    return;
+  }
+  var html='';
+  keys.forEach(function(mName){
+    var cm=customMachines[mName];
+    html+='<div class="addm-item">';
+    html+='<span class="addm-item-name">'+mName+'</span>';
+    html+='<span class="addm-item-info">'+cm.building+' / '+cm.heads+'헤드 / '+cm.limit+'t</span>';
+    html+='<button class="addm-del" data-m="'+mName.replace(/"/g,'&quot;')+'" onclick="delMachine(this.dataset.m)">삭제</button>';
+    html+='</div>';
+  });
+  document.getElementById('addm-list').innerHTML=html;
+}
+
+// 모달 열릴 때 목록 갱신
+document.getElementById('addm-modal').addEventListener('click',function(e){
+  if(e.target===this) this.classList.remove('open');
+});
+
+// ── 렌더 ─────────────────────────────────────────────
+function render(){
+  updateStats();
+  var blds=['A동','B동','C동'], html='';
+  blds.forEach(function(bld){
+    var ms=MKEYS.filter(function(m){return MACHINES[m].building===bld;});
+    if(!ms.length)return;
+    var bc=BLD_C[bld];
+    var overCnt=0,warnCnt=0;
+    ms.forEach(function(m){
+      MASTER.filter(function(d){return d.machine===m;}).forEach(function(d){
+        var p=getPct(d.id);
+        if(p>=100)overCnt++;
+        else if(p>=80)warnCnt++;
+      });
+    });
+    var badges='';
+    if(overCnt>0)badges+='<span class="bld-badge" style="color:var(--red);border-color:var(--red-bd);background:var(--red-bg)">🚨 '+overCnt+'</span>';
+    if(warnCnt>0)badges+='<span class="bld-badge" style="color:var(--orange);border-color:var(--orange-bd);background:var(--orange-bg)">⚠️ '+warnCnt+'</span>';
+    var isOpen=bldOpen[bld];
+    html+='<div class="bld-block" style="background:'+bc.bg+';border-color:'+bc.bd+'">';
+    html+='<div class="bld-header" data-bld="'+bld+'">';
+    html+='<span class="bld-dot" style="background:'+bc.c+'"></span>';
+    html+='<span class="bld-name" style="color:'+bc.c+'">'+bld+'</span>';
+    html+='<div class="bld-badges">'+badges+'</div>';
+    html+='<span class="bld-info">'+ms.length+'설비</span>';
+    html+='<span class="bld-arrow'+(isOpen?' open':'')+'">▶</span>';
+    html+='</div>';
+    html+='<div class="bld-body'+(isOpen?' open':'')+'">';
+    ms.forEach(function(mName){
+      var gIdx=MKEYS.indexOf(mName);
+      var heads=MASTER.filter(function(d){return d.machine===mName;});
+      var maxP=Math.max.apply(null,heads.map(function(d){return getPct(d.id);}));
+      var st=getSt(maxP),sc=getC(st);
+      html+='<div class="mrow">';
+      html+='<div class="mrow-accent" style="background:'+sc+'"></div>';
+      html+='<div class="mrow-name" data-midx="'+gIdx+'">';
+      html+='<span class="mrow-name-txt">'+dispName(mName).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+      html+='<span class="mrow-arr">▶</span></div>';
+      html+='<div class="mrow-heads">';
+      heads.forEach(function(d){
+        var p=getPct(d.id),w=Math.min(p,100),s=getSt(p),c=getC(s);
+        var hNum=parseInt((d.head||'').replace(/[^0-9]/g,''),10)||'';
+        var cur=(accum[d.id]||0).toFixed(1);
+        html+='<div class="hcell" data-hid="'+d.id+'">';
+        html+='<div class="hno">'+hNum+'</div>';
+        html+='<div class="hbar-wrap"><div class="hbar-fill" style="height:'+w.toFixed(1)+'%;background:'+getBg(p)+';border-top:2px solid '+c+'"></div></div>';
+        html+='<div class="hpct c-'+s+'">'+Math.round(p)+'%</div>';
+        html+='<div class="hton">'+cur+'t</div>';
+        html+='</div>';
+      });
+      html+='</div></div>';
+    });
+    html+='</div></div>';
+  });
+  document.getElementById('main').innerHTML=html;
+  bindClicks();
+}
+
+function bindClicks(){
+  document.querySelectorAll('.bld-header').forEach(function(el){
+    el.addEventListener('click',function(){
+      var bld=this.dataset.bld;
+      bldOpen[bld]=!bldOpen[bld];
+      this.nextElementSibling.classList.toggle('open',bldOpen[bld]);
+      this.querySelector('.bld-arrow').classList.toggle('open',bldOpen[bld]);
+    });
+  });
+  document.querySelectorAll('.mrow-name').forEach(function(el){
+    el.addEventListener('click',function(e){e.stopPropagation();openMPop(parseInt(this.dataset.midx,10),this);});
+  });
+  document.querySelectorAll('.hcell').forEach(function(el){
+    el.addEventListener('click',function(e){e.stopPropagation();openHPop(this.dataset.hid,this);});
+  });
+}
+
+// ── 설비 팝업 ─────────────────────────────────────────
+function openMPop(idx,el){
+  curMIdx=idx; checked={};
+  var mName=MKEYS[idx];
+  var heads=MASTER.filter(function(d){return d.machine===mName;});
+  var dn=dispName(mName);
+  document.getElementById('mpop-title').textContent=dn;
+  document.getElementById('mpop-orig').textContent=dn!==mName?'원본: '+mName:'';
+  document.getElementById('rename-row').style.display='none';
+  document.getElementById('mpop-ton').value='';
+
+  var html='';
+  heads.forEach(function(d){
+    var p=getPct(d.id),w=Math.min(p,100),s=getSt(p),c=getC(s);
+    var hNum=parseInt((d.head||'').replace(/[^0-9]/g,''),10)||'';
+    var cur=(accum[d.id]||0).toFixed(1);
+    html+='<div class="hcard st-'+s+'" data-hid="'+d.id+'">';
+    html+='<div class="hcard-tick"></div>';
+    html+='<div class="hcard-no">H'+hNum+'</div>';
+    html+='<div class="hcard-bar"><div class="hcard-fill" style="height:'+w.toFixed(0)+'%;background:'+getBg(p)+'"></div></div>';
+    html+='<div class="hcard-pct c-'+s+'">'+Math.round(p)+'%</div>';
+    html+='<div class="hcard-ton">'+cur+'t</div>';
+    html+='</div>';
+  });
+  document.getElementById('hgrid').innerHTML=html;
+  document.querySelectorAll('.hcard').forEach(function(el){
+    el.addEventListener('click',function(){
+      var id=this.dataset.hid;
+      checked[id]=!checked[id];
+      this.classList.toggle('on',checked[id]);
+      updateSelCnt();
+    });
+  });
+  updateSelCnt();
+  posPop(document.getElementById('mpop'),el,300);
+  document.getElementById('mpop').classList.add('show');
+  document.getElementById('ov1').classList.add('show');
+  // 설정 버튼 바인딩
+  var meditBtn = document.getElementById('medit-btn');
+  if(meditBtn) meditBtn.onclick = function(){ startMachineEdit(); };
+  var meditApply = document.getElementById('medit-apply-btn');
+  if(meditApply) meditApply.onclick = function(){ applyMachineEdit(); };
+  var meditCancel = document.getElementById('medit-cancel-btn');
+  if(meditCancel) meditCancel.onclick = function(){ cancelMachineEdit(); };
+  document.getElementById('mpop-user').value = lastUserName;
+  setTimeout(function(){
+    if(lastUserName) document.getElementById('mpop-ton').focus();
+    else document.getElementById('mpop-user').focus();
+  },60);
+}
+function closeMPop(){
+  document.getElementById('mpop').classList.remove('show');
+  document.getElementById('ov1').classList.remove('show');
+  curMIdx=-1; checked={};
+};
+function updateSelCnt(){
+  var cnt=Object.keys(checked).filter(function(k){return checked[k];}).length;
+  document.getElementById('sel-cnt').textContent=cnt+'개 선택';
+  document.getElementById('mpop-apply').disabled=(cnt===0);
+  document.getElementById('mpop-replace').disabled=(cnt===0);
+}
+function selAll(v){
+  MASTER.filter(function(d){return d.machine===MKEYS[curMIdx];}).forEach(function(d){
+    checked[d.id]=v;
+    var el=document.querySelector('.hcard[data-hid="'+d.id+'"]');
+    if(el)el.classList.toggle('on',v);
+  });
+  updateSelCnt();
+};
+function replaceMPop(){
+  var cnt=0;
+  var updates={};
+  var user=getPopupUser('mpop-user');
+  Object.keys(checked).forEach(function(id){
+    if(!checked[id])return;
+    addToHistory('replace',id,accum[id]||0,0,user);
+    updates[id]=0;
+    cnt++;
+  });
+  if(!cnt){showToast('헤드를 선택해주세요','warn');return;}
+  fbUpdateAccum(updates);
+  closeMPop();
+  showToast('🔄 '+cnt+'개 헤드 교체 완료');
+};
+function applyMPop(){
+  var ton=parseFloat(document.getElementById('mpop-ton').value);
+  if(isNaN(ton)||ton<=0){showToast('톤수를 입력해주세요','warn');return;}
+  var updates={};
+  var cnt=0;
+  var user=getPopupUser('mpop-user');
+  Object.keys(checked).forEach(function(id){
+    if(!checked[id])return;
+    addToHistory('add',id,accum[id]||0,(accum[id]||0)+ton,user);
+    updates[id]=(accum[id]||0)+ton;
+    cnt++;
+  });
+  if(!cnt)return;
+  fbUpdateAccum(updates);
+  closeMPop();
+  showToast('✅ '+cnt+'개 헤드 +'+ton+'t');
+};
+
+// ── 설비명 변경 ───────────────────────────────────────
+
+function startMachineEdit(){
+  var mName = MKEYS[curMIdx];
+  var heads = MASTER.filter(function(d){return d.machine===mName;});
+  var curLimit = heads.length ? heads[0].limit : 0;
+  document.getElementById('medit-addheads').value = '';
+  document.getElementById('medit-removeheads').value = '';
+  document.getElementById('medit-limit').value = curLimit;
+  document.getElementById('medit-row').style.display = 'block';
+  document.getElementById('rename-row').style.display = 'none';
+};
+
+function cancelMachineEdit(){
+  document.getElementById('medit-row').style.display = 'none';
+};
+
+function applyMachineEdit(){
+  var mName = MKEYS[curMIdx];
+  var addHeads    = parseInt(document.getElementById('medit-addheads').value)||0;
+  var removeHeads = parseInt(document.getElementById('medit-removeheads').value)||0;
+  var newLimit    = parseFloat(document.getElementById('medit-limit').value)||0;
+
+  if(newLimit <= 0){ showToast('기준톤수를 입력해주세요','warn'); return; }
+
+  var heads = MASTER.filter(function(d){return d.machine===mName;});
+  if(removeHeads >= heads.length){ showToast('헤드가 최소 1개는 있어야 해요','warn'); return; }
+  var updates ={};
+
+  // 헤드 제거 (뒤에서부터)
+  if(removeHeads > 0){
+    var toRemove = heads.slice(heads.length - removeHeads);
+    toRemove.forEach(function(d){
+      var ri = MASTER.indexOf(d); if(ri>=0) MASTER.splice(ri,1);
+      delete accum[d.id];
+      updates[d.id] = null;
+    });
+    if(customMachines[mName]) customMachines[mName].heads = heads.length - removeHeads;
+    heads = MASTER.filter(function(d){return d.machine===mName;});
+  }
+
+  // 기준톤수 변경
+  if(newLimit > 0){
+    heads.forEach(function(d){ d.limit = newLimit; });
+    if(customMachines[mName]) customMachines[mName].limit = newLimit;
+  }
+
+  // 헤드 추가
+  if(addHeads > 0){
+    var curMax = heads.length;
+    for(var h = curMax+1; h <= curMax+addHeads; h++){
+      var id = mName.replace(/[^a-zA-Z0-9가-힣]/g,'_')+'_H'+h;
+      MASTER.push({id:id, machine:mName, head:'H'+h, limit:newLimit, current:0});
+      accum[id] = 0;
+      updates[id] = 0;
+    }
+    if(customMachines[mName]) customMachines[mName].heads = curMax + addHeads;
+  }
+
+  // Firebase 저장
+  if(Object.keys(updates).length > 0) fbUpdateAccum(updates);
+  if(customMachines[mName]) {
+    if(db) db.ref('customMachines').set(customMachines).catch(function(){});
+  }
+
+  // 기준톤수 변경은 Firebase accum에 영향 없지만 화면 갱신
+  document.getElementById('medit-row').style.display = 'none';
+
+  // 팝업 헤드 목록 갱신
+  var newHeads = MASTER.filter(function(d){return d.machine===mName;});
+  var html='';
+  newHeads.forEach(function(d){
+    var p=getPct(d.id),w=Math.min(p,100),s=getSt(p),c=getC(s);
+    var hNum=parseInt((d.head||'').replace(/[^0-9]/g,''),10)||'';
+    var cur=(accum[d.id]||0).toFixed(1);
+    html+='<div class="hcard st-'+s+'" data-hid="'+d.id+'">';
+    html+='<div class="hcard-tick"></div>';
+    html+='<div class="hcard-no">H'+hNum+'</div>';
+    html+='<div class="hcard-bar"><div class="hcard-fill" style="height:'+w.toFixed(0)+'%;background:'+getBg(p)+'"></div></div>';
+    html+='<div class="hcard-pct c-'+s+'">'+Math.round(p)+'%</div>';
+    html+='<div class="hcard-ton">'+cur+'t</div>';
+    html+='</div>';
+  });
+  document.getElementById('hgrid').innerHTML = html;
+  document.querySelectorAll('.hcard').forEach(function(el){
+    el.addEventListener('click',function(){
+      var id=this.dataset.hid;
+      checked[id]=!checked[id];
+      this.classList.toggle('on',checked[id]);
+      updateSelCnt();
+    });
+  });
+
+  render();
+  showToast('✅ 설비 설정 완료');
+};
+
+function startRename(){
+  var inp=document.getElementById('rename-inp');
+  inp.value=dispName(MKEYS[curMIdx]);
+  document.getElementById('rename-row').style.display='block';
+  setTimeout(function(){inp.focus();inp.select();},50);
+};
+function applyRename(){
+  var mName=MKEYS[curMIdx];
+  var val=document.getElementById('rename-inp').value.trim();
+  if(!val){showToast('이름을 입력해주세요','warn');return;}
+  if(val===mName) delete customNames[mName];
+  else customNames[mName]=val;
+  fbUpdateNames(customNames);
+  document.getElementById('rename-row').style.display='none';
+  showToast('✅ 설비명 변경');
+};
+function cancelRename(){
+  document.getElementById('rename-row').style.display='none';
+};
+
+// ── 헤드 팝업 ─────────────────────────────────────────
+function openHPop(id,el){
+  curHId=id;
+  var d=MASTER.find(function(x){return x.id===id;});
+  if(!d)return;
+  var p=getPct(id),cur=accum[id]||0,s=getSt(p),c=getC(s);
+  document.getElementById('hpop-id').textContent=id;
+  document.getElementById('hpop-id').style.color=c;
+  document.getElementById('hpop-info').innerHTML=
+    '<div class="hpop-item"><div class="hpop-lbl">설비</div><div class="hpop-val" style="font-size:9px">'+dispName(d.machine)+'</div></div>'+
+    '<div class="hpop-item"><div class="hpop-lbl">헤드</div><div class="hpop-val">'+d.head+'</div></div>'+
+    '<div class="hpop-item"><div class="hpop-lbl">누적</div><div class="hpop-val">'+cur.toFixed(1)+'t</div></div>'+
+    '<div class="hpop-item"><div class="hpop-lbl">기준</div><div class="hpop-val">'+d.limit+'t</div></div>';
+  var pf=document.getElementById('hpop-pfill');
+  pf.style.width=Math.min(p,100)+'%'; pf.style.background=c;
+  document.getElementById('hpop-ppct').textContent=p.toFixed(1)+'%';
+  document.getElementById('hpop-ppct').style.color=c;
+  document.getElementById('hpop-ton').value='';
+  posPop(document.getElementById('hpop'),el,245);
+  document.getElementById('hpop').classList.add('show');
+  document.getElementById('ov2').classList.add('show');
+  document.getElementById('hpop-user').value = lastUserName;
+  setTimeout(function(){
+    if(lastUserName) document.getElementById('hpop-ton').focus();
+    else document.getElementById('hpop-user').focus();
+  },60);
+}
+function closeHPop(){
+  document.getElementById('hpop').classList.remove('show');
+  document.getElementById('ov2').classList.remove('show');
+  curHId=null;
+};
+function hPopAdd(){
+  var ton=parseFloat(document.getElementById('hpop-ton').value);
+  if(!curHId||isNaN(ton)||ton<=0){showToast('톤수 입력','warn');return;}
+  addToHistory('add',curHId,accum[curHId]||0,(accum[curHId]||0)+ton,getPopupUser('hpop-user'));
+  fbUpdateAccum({[curHId]:(accum[curHId]||0)+ton});
+  closeHPop(); showToast('✅ +'+ton+'t');
+};
+function hPopSub(){
+  var ton=parseFloat(document.getElementById('hpop-ton').value);
+  if(!curHId||isNaN(ton)||ton<=0){showToast('톤수 입력','warn');return;}
+  addToHistory('sub',curHId,accum[curHId]||0,Math.max(0,(accum[curHId]||0)-ton),getPopupUser('hpop-user'));
+  fbUpdateAccum({[curHId]:Math.max(0,(accum[curHId]||0)-ton)});
+  closeHPop(); showToast('➖ -'+ton+'t');
+};
+function hPopReplace(){
+  if(!curHId)return;
+  addToHistory('replace',curHId,accum[curHId]||0,0,getPopupUser('hpop-user'));
+  fbUpdateAccum({[curHId]:0});
+  closeHPop(); showToast('🔄 교체 완료');
+};
+
+// ── 팝업 위치 ─────────────────────────────────────────
+function posPop(pop,triggerEl,pw){
+  if(window.innerWidth<=768){
+    pop.style.cssText='position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;width:100%!important;border-radius:16px 16px 0 0!important;max-height:85vh;overflow-y:auto;z-index:101;';
+    return;
+  }
+  pop.style.cssText='';
+  var r=triggerEl?triggerEl.getBoundingClientRect():{left:100,right:260,top:100,bottom:140};
+  var left=r.right+8;
+  if(left+pw>window.innerWidth)left=r.left-pw-8;
+  var top=r.top;
+  var ph=pop.offsetHeight||380;
+  if(top+ph>window.innerHeight)top=window.innerHeight-ph-10;
+  pop.style.left=Math.max(6,left)+'px';
+  pop.style.top=Math.max(6,top)+'px';
+}
+
+// ── 엑셀 ─────────────────────────────────────────────
+function importExcel(input){
+  var file=input.files[0];if(!file)return;input.value='';
+  var reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      var wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      var ws=wb.Sheets[wb.SheetNames[0]];
+      var rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'yyyy-mm-dd'});
+      var hi=-1;
+      for(var i=0;i<Math.min(5,rows.length);i++){if(rows[i]&&rows[i].indexOf('설비명')>=0){hi=i;break;}}
+      if(hi<0){showToast('설비명 컬럼 없음','err');return;}
+      var hds=rows[hi],cM=hds.indexOf('설비명'),cW=hds.indexOf('생산중량'),cT=hds.indexOf('총중량'),cD=hds.indexOf('생산일자');
+      var weightCol = cT>=0 ? cT : cW;
+      var mKg={},mKgByDate={},dates=new Set();
+      for(var r=hi+1;r<rows.length;r++){
+        var row=rows[r];if(!row||!row[cM])continue;
+        var mn=String(row[cM]).trim();
+        var kg=parseFloat(row[weightCol])||0;
+        var dt=cD>=0&&row[cD]?String(row[cD]).slice(0,10):'unknown';
+        mKg[mn]=(mKg[mn]||0)+kg;
+        if(!mKgByDate[dt]) mKgByDate[dt]={};
+        mKgByDate[dt][mn]=(mKgByDate[dt][mn]||0)+kg;
+        if(dt!=='unknown') dates.add(dt);
+      }
+      xlParsed=[];
+      var matched=0,unmatched=[];
+      // 날짜별로 xlParsed에 저장
+      Object.keys(mKgByDate).forEach(function(dt){
+        Object.keys(mKgByDate[dt]).forEach(function(mn){
+          if(!MACHINES[mn]){if(unmatched.indexOf(mn)<0)unmatched.push(mn);return;}
+          MASTER.filter(function(d){return d.machine===mn;}).forEach(function(d){
+            xlParsed.push({id:d.id,tons:mKgByDate[dt][mn]/1000,date:dt});
+          });
+          matched++;
+        });
+      });
+      var dArr=Array.from(dates).sort();
+      // 중복 날짜 체크
+      var dupDates = dArr.filter(function(d){ return appliedDates[safeKey(d)]; });
+      var infoTxt = '📅 '+(dArr[0]||'')+(dArr.length>1?' ~ '+dArr[dArr.length-1]:'')+' | '+Object.keys(mKg).length+'개 설비';
+      if(dupDates.length > 0){
+        infoTxt += ' ⚠️ 이미 적용된 날짜: ' + dupDates.join(', ');
+      }
+      window._xlDates = dArr;
+      window._xlNewDates = dArr.filter(function(d){ return !appliedDates[safeKey(d)]; });
+      window._xlDupDates  = dArr.filter(function(d){ return  appliedDates[safeKey(d)]; });
+      // xl-info에 날짜 정보 + 중복 체크박스 표시
+      var infoHtml = '<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">📅 '
+        +(dArr[0]||'')+(dArr.length>1?' ~ '+dArr[dArr.length-1]:'')+' | '+Object.keys(mKg).length+'개 설비</div>';
+      if(window._xlDupDates.length > 0){
+        infoHtml += '<div style="padding:8px 10px;background:var(--orange-bg);border:1px solid var(--orange-bd);border-radius:8px;margin-bottom:4px;max-height:120px;overflow-y:auto;">'
+          +'<div style="font-size:10px;color:var(--orange);font-weight:700;margin-bottom:6px;">⚠️ 이미 적용된 날짜 — 체크 해제 시 제외됩니다</div>'
+          +'<div style="display:flex;flex-wrap:wrap;gap:6px;">';
+        window._xlDupDates.forEach(function(d){
+          infoHtml += '<label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer;color:var(--orange);">'
+            +'<input type="checkbox" class="xl-date-dup" value="'+d+'" checked style="width:13px;height:13px;"> '+d+'</label>';
+        });
+        infoHtml += '</div></div>';
+      }
+      document.getElementById('xl-info').innerHTML = infoHtml;
+      var applyBtn = document.querySelector('#xl-modal .mbtn-ok');
+      if(applyBtn){
+        if(window._xlDupDates.length > 0){
+          applyBtn.style.background = 'linear-gradient(135deg,#c05200,#9a3d00)';
+          applyBtn.textContent = '⚠️ 중복 있음 - 확인 후 추가';
+        } else {
+          applyBtn.style.background = '';
+          applyBtn.textContent = '✅ 누적에 추가';
+        }
+      }
+      var pv='<table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr>'
+        +'<th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--border);color:var(--muted)">설비명</th>'
+        +'<th style="text-align:right;padding:4px 8px;border-bottom:1px solid var(--border);color:var(--muted)">생산(kg)</th>'
+        +'<th style="text-align:right;padding:4px 8px;border-bottom:1px solid var(--border);color:var(--muted)">톤수</th>'
+        +'</tr></thead><tbody>';
+      Object.keys(mKg).sort().forEach(function(mn){
+        var ok=!!MACHINES[mn];
+        pv+='<tr style="border-bottom:1px solid rgba(42,51,80,.4)'+(ok?'':';background:var(--red-bg)')+';">'
+          +'<td style="padding:4px 8px;color:'+(ok?'var(--text)':'var(--red)')+';">'+(ok?'':'⚠️ ')+mn+'</td>'
+          +'<td style="padding:4px 8px;text-align:right;font-family:var(--mono)">'+mKg[mn].toFixed(1)+'</td>'
+          +'<td style="padding:4px 8px;text-align:right;font-family:var(--mono);color:var(--accent)">'+(ok?(mKg[mn]/1000).toFixed(3):'-')+'</td></tr>';
+      });
+      pv+='</tbody></table>';
+      if(unmatched.length)pv+='<div style="font-size:10px;color:var(--orange);margin-top:6px;padding:5px 8px;background:var(--orange-bg);border-radius:5px;">⚠️ 매칭 안됨: '+unmatched.join(', ')+'</div>';
+      document.getElementById('xl-preview').innerHTML=pv;
+      document.getElementById('xl-sum').textContent='✅ '+matched+'개 설비 / '+xlParsed.length+'개 헤드';
+      document.getElementById('xl-modal').classList.add('open');
+    }catch(err){showToast('엑셀 오류: '+err.message,'err');}
+  };
+  reader.readAsArrayBuffer(file);
+};
+function applyExcel(){
+  // 적용할 날짜 결정: 새 날짜 전체 + 체크된 중복 날짜
+  var checkedDates = {};
+  (window._xlNewDates||[]).forEach(function(d){ checkedDates[d]=true; });
+  document.querySelectorAll('.xl-date-dup:checked').forEach(function(chk){ checkedDates[chk.value]=true; });
+
+  if(Object.keys(checkedDates).length===0){ showToast('적용할 날짜가 없어요','warn'); return; }
+
+  // 체크된 날짜의 데이터만 누적
+  var updates={};
+  xlParsed.forEach(function(item){
+    if(!item.date || checkedDates[item.date]){
+      updates[item.id]=(accum[item.id]||0)+item.tons;
+    }
+  });
+  fbUpdateAccum(updates);
+
+  // 적용된 날짜 Firebase 저장
+  Object.keys(checkedDates).forEach(function(d){ appliedDates[safeKey(d)]=true; });
+  if(db) db.ref('appliedDates').set(appliedDates).catch(function(){});
+
+  closeXl(); showToast('📂 '+Object.keys(checkedDates).length+'일치 적용 완료');
+};
+function closeXl(){document.getElementById('xl-modal').classList.remove('open');xlParsed=[];};
+
+function confirmReset(){
+  document.getElementById('reset-modal').classList.remove('open');
+  fbResetAll();
+};
+
+// ── 토스트 ───────────────────────────────────────────
+function showToast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast'+(type?' '+type:'');
+  t.classList.add('show');clearTimeout(t._t);
+  t._t=setTimeout(function(){t.classList.remove('show');},2500);
+};
+
+// ── 시계 ─────────────────────────────────────────────
+setInterval(function(){
+  var el=document.getElementById('clk');
+  if(el)el.textContent=new Date().toTimeString().slice(0,8);
+},1000);
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeMPop();closeHPop();}
+});
+
+// ── 자동 연결 (저장된 설정 있으면) ─────────────────────
+(function(){
+  // 기본 Firebase 설정값 (하드코딩)
+  var DEFAULT_CFG = {
+    apiKey:      'AIzaSyAZyi-pC8Fc9sh7qRrsAZseoPG7xARAJ14',
+    authDomain:  'die-replacement-alarm-bb45a.firebaseapp.com',
+    projectId:   'die-replacement-alarm-bb45a',
+    appId:       '1:333915179433:web:fbe88bdc23597b171b5cb8',
+    databaseURL: 'https://die-replacement-alarm-bb45a-default-rtdb.asia-southeast1.firebasedatabase.app'
+  };
+  try{
+    var saved=localStorage.getItem(LS_CFG);
+    var cfg=saved?JSON.parse(saved):DEFAULT_CFG;
+    if(!cfg.apiKey) cfg=DEFAULT_CFG;
+    localStorage.setItem(LS_CFG,JSON.stringify(cfg));
+    initApp(cfg);
+  }catch(e){
+    initApp(DEFAULT_CFG);
+  }
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+
+</body>
+</html>
